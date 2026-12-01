@@ -60,7 +60,7 @@ export default function Podcast() {
     };
     const desc = showDescription
       ? showDescription.slice(0, 160)
-      : "My BrainWise Coach — neuroscience, behavioral science, and psychology with Cole Bastian and Phil Dixon.";
+      : "My BrainWise Coach: neuroscience, behavioral science, and psychology with Phil Dixon.";
     setMeta("description", desc);
     setMeta("og:title", `${showTitle} | BrainWise Enterprises`, "property");
     setMeta("og:description", desc, "property");

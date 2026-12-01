@@ -12,7 +12,7 @@ export const meta = {
   premiseBodyOne:
     "Most change efforts are well designed and still fail. The plan is sound, the case is clear, and the rollout still stalls. That is rarely a strategy problem. Under uncertainty the brain treats ambiguity, lost status, and lost control as threat, and a threatened brain narrows, defends, and waits.",
   premiseBodyTwo:
-    "BrainWise was founded to make that visible and workable. We translate applied neuroscience into practical instruments, debriefs, and coaching so teams can name what is happening, reduce the threat, and move — faster change, more wins.",
+    "BrainWise was founded to make that visible and workable. We translate applied neuroscience into practical instruments, debriefs, and coaching so teams can name what is happening, reduce the threat, and move, which means faster change and more wins.",
 
   originEyebrow: "Where this came from",
   originTitle: "Forty years looking for something that would actually work.",
@@ -25,13 +25,13 @@ export const meta = {
   originBodyFour:
     "BrainWise exists to put that within reach of people who will never attend a one-day workshop on the brain.",
 
-  foundersEyebrow: "The founders",
-  foundersTitle: "The people behind the work.",
+  foundersEyebrow: "Our founder",
+  foundersTitle: "The person behind the work.",
   foundersIntro:
-    "BrainWise is led by practitioners who have run the debriefs, coached the leaders, and built the instruments they teach.",
+    "BrainWise is led by a practitioner who has run the debriefs, coached the leaders, and built the instruments he teaches.",
   foundersEmptyTitle: "Team profiles are on the way.",
   foundersEmptyBody:
-    "We are publishing founder profiles shortly. In the meantime, reach out and we will point you to the right person.",
+    "We are publishing our founder profile shortly. In the meantime, reach out and we will point you to the right person.",
   foundersErrorTitle: "We couldn't load the team right now.",
   retryLabel: "Try again",
 

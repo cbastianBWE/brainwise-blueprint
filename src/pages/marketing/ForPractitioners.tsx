@@ -280,7 +280,7 @@ export default function ForPractitioners() {
             Those seven areas became the first version of the map. Others were added as they proved themselves: first experimental steps, the barriers people expect, the weight of the recent past, and a set of tools that came up so often they earned their own place. Alongside the map Phil built a library of several hundred modules covering transitions, life phases, and the mental models people carry that decide how much change they can take on.
           </p>
           <p style={{ ...bodyStyle, fontSize: 16, marginTop: 18, maxWidth: 780 }}>
-            Phil and Cole Bastian have spent the last few years curating that library and pairing it with an AI assistant. The assistant reads each module through the participant's own Personal Threat &amp; Reward Profile, and keeps adjusting as the participant works, using what they have already written. What a practitioner is handed is not a worksheet pack. It is forty years of pattern recognition, with something on top that remembers every answer.
+            Phil has spent the last few years curating that library and pairing it with an AI assistant. The assistant reads each module through the participant's own Personal Threat &amp; Reward Profile, and keeps adjusting as the participant works, using what they have already written. What a practitioner is handed is not a worksheet pack. It is forty years of pattern recognition, with something on top that remembers every answer.
           </p>
         </div>
       </section>

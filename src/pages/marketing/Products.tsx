@@ -298,7 +298,7 @@ export default function Products() {
               marginTop: 18,
             }}
           >
-            The first version ran to 47 questions and stayed deliberately close to working life, concentrating on Protection, Participation and Prediction, because in corporate settings most external signals get read as threat. Phil and Cole Bastian later returned to the original work and added the 42 questions that had been left out, filling in Purpose and Pleasure and deepening the first three. That is the 89-question Personal Threat &amp; Reward Profile in use today.
+            The first version ran to 47 questions and stayed deliberately close to working life, concentrating on Protection, Participation and Prediction, because in corporate settings most external signals get read as threat. Phil later returned to the original work and added the 42 questions that had been left out, filling in Purpose and Pleasure and deepening the first three. That is the 89-question Personal Threat &amp; Reward Profile in use today.
           </p>
           <p
             style={{

@@ -90,11 +90,11 @@ export default function About() {
     return setPageMeta({
       title: "About BrainWise Enterprises",
       description:
-        "BrainWise Enterprises turns applied neuroscience into assessments, coaching, and certification that make change stick. Meet the founders.",
+        "BrainWise Enterprises turns applied neuroscience into assessments, coaching, and certification that make change stick. Meet the founder.",
       canonical: "https://brainwiseenterprises.com/about",
       ogTitle: "About BrainWise Enterprises",
       ogDescription:
-        "Why BrainWise exists, and the practitioners behind the assessments, coaching, and certification.",
+        "Why BrainWise exists, and the practitioner behind the assessments, coaching, and certification.",
       ogType: "website",
       ogUrl: "https://brainwiseenterprises.com/about",
       twitterCard: "summary_large_image",
@@ -204,7 +204,7 @@ export default function About() {
 
           <div style={{ marginTop: 48, display: "flex", flexDirection: "column", gap: 32 }}>
             {teamQuery.isLoading ? (
-              Array.from({ length: 2 }).map((_, i) => (
+              Array.from({ length: 1 }).map((_, i) => (
                 <div
                   key={i}
                   style={{
