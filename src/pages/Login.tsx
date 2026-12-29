@@ -101,13 +101,29 @@ const Login = () => {
     setReactivating(true);
     try {
       const { error } = await supabase.functions.invoke('reactivate-account', {
-        body: { email: email.trim() },
+        body: { email: email.trim(), password },
       });
       if (error) throw error;
       setShowReactivate(false);
       toast({ title: 'Account Reactivated', description: 'Your account has been restored. Please log in.' });
-    } catch {
-      toast({ title: 'Reactivation Failed', description: 'Please contact support.', variant: 'destructive' });
+    } catch (error) {
+      let code = '';
+      try {
+        const ctx = (error as { context?: { json?: () => Promise<{ error?: string }> } })?.context;
+        if (ctx?.json) {
+          const body = await ctx.json();
+          code = body?.error ?? '';
+        }
+      } catch {
+        // Use the generic message if the response body cannot be read.
+      }
+      const descriptions: Record<string, string> = {
+        not_matched: "That password doesn't match an account we can restore. Check it and try again, or contact support.",
+        too_many_attempts: 'Too many attempts. Please wait 15 minutes and try again.',
+        recovery_period_over: "The 90-day recovery period has ended, so this account can't be restored.",
+      };
+      if (code === 'not_matched') setShowReactivate(false);
+      toast({ title: 'Reactivation Failed', description: descriptions[code] ?? 'Please contact support.', variant: 'destructive' });
     } finally {
       setReactivating(false);
     }

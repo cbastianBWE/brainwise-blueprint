@@ -577,9 +577,13 @@ export default function SettingsPage() {
             </AlertDialogTrigger>
             <AlertDialogContent>
               <AlertDialogHeader>
-                <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
-                <AlertDialogDescription>
-                  This will permanently delete your account and all associated data. This action cannot be undone.
+                <AlertDialogTitle>Delete your account?</AlertDialogTitle>
+                <AlertDialogDescription asChild>
+                  <div className="space-y-2">
+                    <p>Your account is locked right away and any subscription is cancelled.</p>
+                    <p>You have 90 days to change your mind. Sign in during that time to restore your account. After that, your personal details, assessments, chats and coaching work are erased and cannot be recovered.</p>
+                    <p>We keep payment records and proof of consent. Reports you share with other people stay available to them without your name. If your account belongs to an organization, it keeps your scores without your name.</p>
+                  </div>
                 </AlertDialogDescription>
               </AlertDialogHeader>
               <AlertDialogFooter>

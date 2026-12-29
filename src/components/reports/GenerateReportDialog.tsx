@@ -77,6 +77,8 @@ function mapErrorToToast(raw: string | null): string {
   if (s.includes("client_has_no_email")) return "That person has no email on file, so they can't be sent a link.";
   if (s.includes("order_not_payable")) return "This order has already been paid or cancelled.";
   if (s.includes("order_not_yours")) return "That order belongs to someone else.";
+  if (s.includes("payment_link_email_failed")) return "The order was saved, but the payment email didn't send. Use Resend link on the Team & Paired Reports page.";
+  if (s.includes("client_unavailable")) return "That person's account isn't active, so they can't be sent a payment link.";
   return "Could not generate report. Please try again.";
 }
 
@@ -384,6 +386,10 @@ export default function GenerateReportDialog({ open, onOpenChange, allowedModes,
       if (checkoutErr) {
         const msg = await readErrorMessage(checkoutErr);
         toast.error(mapErrorToToast(msg));
+        if (msg.toLowerCase().includes("payment_link_email_failed")) {
+          onGenerated();
+          onOpenChange(false);
+        }
         setSubmitting(false);
         return;
       }
