@@ -1,3 +1,4 @@
+import { useManagedOrg, useManagedOrgRpc } from "@/contexts/ManagedOrgContext";
 import { useState, useEffect, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
@@ -357,14 +358,17 @@ function activationLabel(score: number): { label: string; bg: string; color: str
 }
 
 export default function PTPDashboard() {
+  const managed = useManagedOrg();
+  const rpc = useManagedOrgRpc();
+  const scopeOrganization = (query: any) => managed ? query.eq("organization_id", managed.organizationId) : query;
   const { user } = useAuth();
   const navigate = useNavigate();
   const { loading: orgAccessLoading, orgInstrumentIncluded } = useOrgInstrumentAccess();
   const allowed = !orgAccessLoading && orgInstrumentIncluded(DASHBOARD_INSTRUMENT_UUIDS.PTP);
 
   useEffect(() => {
-    if (!orgAccessLoading && !allowed) navigate("/dashboard", { replace: true });
-  }, [orgAccessLoading, allowed, navigate]);
+    if (!orgAccessLoading && !allowed) navigate(managed ? `/coach/manage/${managed.organizationId}/users` : "/dashboard", { replace: true });
+  }, [orgAccessLoading, allowed, navigate, managed?.organizationId]);
 
 
 
@@ -456,22 +460,22 @@ export default function PTPDashboard() {
   useEffect(() => {
     if (!user) return;
     (async () => {
-      const { data } = await (supabase as any)
+      const { data } = await scopeOrganization((supabase as any)
         .from("departments")
-        .select("id, name")
+        .select("id, name"))
         .order("name");
       setDepartments(((data ?? []) as Array<{ id: string; name: string }>).map((d) => ({
         id: d.id,
         name: d.name,
       })));
     })();
-  }, [user]);
+  }, [user, managed?.organizationId, rpc]);
 
   // Load org name on mount
   useEffect(() => {
     if (!user) return;
     (async () => {
-      const { data: userData } = await (supabase as any)
+      const { data: userData } = managed ? { data: { organization_id: managed.organizationId } } : await (supabase as any)
         .from("users")
         .select("organization_id")
         .eq("id", user.id)
@@ -485,7 +489,7 @@ export default function PTPDashboard() {
         setOrgName((orgData as any)?.name ?? "");
       }
     })();
-  }, [user]);
+  }, [user, managed?.organizationId, rpc]);
 
   const loadInterventions = useCallback((narrative: StoredNarrative | null) => {
     if (!narrative) {
@@ -499,17 +503,19 @@ export default function PTPDashboard() {
   const loadUsage = useCallback(async () => {
     if (!user) return;
     setLoadingUsage(true);
-    const { data } = await (supabase as any).rpc("get_org_usage_summary", {
+    const { data } = await rpc("get_org_usage_summary", {
+      ...(managed ? { p_organization_id: managed.organizationId } : {}),
       p_instrument: "INST-001",
     });
     setUsage((data ?? null) as UsageSummary | null);
     setLoadingUsage(false);
-  }, [user]);
+  }, [user, managed?.organizationId, rpc]);
 
   const loadAggregate = useCallback(async () => {
     if (!user) return;
     setLoadingAgg(true);
-    const { data, error } = await (supabase as any).rpc("get_instrument_aggregate", {
+    const { data, error } = await rpc("get_instrument_aggregate", {
+      ...(managed ? { p_organization_id: managed.organizationId } : {}),
       p_instrument: "INST-001",
       p_slice_type: sliceType,
       p_slice_value: sliceValue,
@@ -522,12 +528,13 @@ export default function PTPDashboard() {
       setAggregate((data ?? null) as AggregateResult | null);
     }
     setLoadingAgg(false);
-  }, [user, sliceType, sliceValue, contextType]);
+  }, [user, sliceType, sliceValue, contextType, managed?.organizationId, rpc]);
 
   const loadNAIAggregate = useCallback(async () => {
     if (!user) return;
     setLoadingNaiAgg(true);
-    const { data } = await (supabase as any).rpc("get_instrument_aggregate", {
+    const { data } = await rpc("get_instrument_aggregate", {
+      ...(managed ? { p_organization_id: managed.organizationId } : {}),
       p_instrument: "INST-002",
       p_slice_type: sliceType,
       p_slice_value: sliceValue,
@@ -535,13 +542,13 @@ export default function PTPDashboard() {
     });
     setNaiAggregate((data ?? null) as AggregateResult | null);
     setLoadingNaiAgg(false);
-  }, [user, sliceType, sliceValue]);
+  }, [user, sliceType, sliceValue, managed?.organizationId, rpc]);
 
   const loadCrossInstrumentRecs = useCallback(async () => {
     if (!user) return;
     setLoadingCrossInstrument(true);
     const PRIMARY_ID = "INST-001";
-    const { data: userRow } = await (supabase as any).from("users").select("organization_id").eq("id", user.id).single();
+    const { data: userRow } = managed ? { data: { organization_id: managed.organizationId } } : await (supabase as any).from("users").select("organization_id").eq("id", user.id).single();
     if (!userRow?.organization_id) { setCrossInstrumentRow(null); setLoadingCrossInstrument(false); return; }
     const { data } = await (supabase as any)
       .from("org_cross_instrument_recommendations")
@@ -555,12 +562,12 @@ export default function PTPDashboard() {
       .maybeSingle();
     setCrossInstrumentRow((data ?? null) as CrossInstrumentRow | null);
     setLoadingCrossInstrument(false);
-  }, [user, sliceType, sliceValue]);
+  }, [user, sliceType, sliceValue, managed?.organizationId, rpc]);
 
   const loadDeltaResult = useCallback(async () => {
     if (!user) return;
     setLoadingDelta(true);
-    const { data: userRow } = await (supabase as any)
+    const { data: userRow } = managed ? { data: { organization_id: managed.organizationId } } : await (supabase as any)
       .from("users")
       .select("organization_id")
       .eq("id", user.id)
@@ -570,7 +577,7 @@ export default function PTPDashboard() {
       setLoadingDelta(false);
       return;
     }
-    const { data, error } = await (supabase as any).rpc(
+    const { data, error } = await rpc(
       "get_ptp_leader_workforce_delta",
       {
         p_organization_id: userRow.organization_id,
@@ -585,12 +592,12 @@ export default function PTPDashboard() {
       setDeltaResult(data as PTPDeltaResult);
     }
     setLoadingDelta(false);
-  }, [user, sliceType, sliceValue]);
+  }, [user, sliceType, sliceValue, managed?.organizationId, rpc]);
 
   const loadDeltaNarrative = useCallback(async () => {
     if (!user) return;
     setLoadingDeltaNarrative(true);
-    const { data: userRow } = await (supabase as any)
+    const { data: userRow } = managed ? { data: { organization_id: managed.organizationId } } : await (supabase as any)
       .from("users")
       .select("organization_id")
       .eq("id", user.id)
@@ -611,14 +618,14 @@ export default function PTPDashboard() {
       .maybeSingle();
     setDeltaNarrative((data ?? null) as StoredPTPDeltaNarrative | null);
     setLoadingDeltaNarrative(false);
-  }, [user, sliceType, sliceValue]);
+  }, [user, sliceType, sliceValue, managed?.organizationId, rpc]);
 
   const loadNarrative = useCallback(async () => {
     if (!user) return;
     setLoadingNarrative(true);
-    const { data } = await (supabase as any)
+    const { data } = await scopeOrganization((supabase as any)
       .from("org_dashboard_narratives")
-      .select("id,generated_at,participant_count,tri_score,rsi_score,narrative_text")
+      .select("id,generated_at,participant_count,tri_score,rsi_score,narrative_text"))
       .eq("instrument_id", "INST-001")
       .eq("slice_type", sliceType)
       .eq("slice_value", sliceValue)
@@ -633,40 +640,40 @@ export default function PTPDashboard() {
       setInterventions([]);
     }
     setLoadingNarrative(false);
-  }, [user, sliceType, sliceValue, loadInterventions]);
+  }, [user, sliceType, sliceValue, loadInterventions, managed?.organizationId, rpc]);
 
   const loadNarrativeHistory = useCallback(async () => {
     if (!user) return;
-    const { data } = await (supabase as any)
+    const { data } = await scopeOrganization((supabase as any)
       .from("org_dashboard_narratives")
       .select(
         "id,generated_at,participant_count,tri_score,rsi_score,slice_type,slice_value,dimension_scores,narrative_text",
-      )
+      ))
       .eq("instrument_id", "INST-001")
       .eq("slice_type", sliceType)
       .eq("slice_value", sliceValue)
       .order("generated_at", { ascending: false })
       .limit(10);
     setNarrativeHistory((data ?? []) as NarrativeHistory[]);
-  }, [user, sliceType, sliceValue]);
+  }, [user, sliceType, sliceValue, managed?.organizationId, rpc]);
 
   const loadCompareHistory = useCallback(async () => {
     if (!user || !compareEnabled) {
       setCompareHistory([]);
       return;
     }
-    const { data } = await (supabase as any)
+    const { data } = await scopeOrganization((supabase as any)
       .from("org_dashboard_narratives")
       .select(
         "id,generated_at,participant_count,tri_score,rsi_score,slice_type,slice_value,dimension_scores,narrative_text",
-      )
+      ))
       .eq("instrument_id", "INST-001")
       .eq("slice_type", compareSliceType)
       .eq("slice_value", compareSliceValue)
       .order("generated_at", { ascending: false })
       .limit(10);
     setCompareHistory((data ?? []) as NarrativeHistory[]);
-  }, [user, compareEnabled, compareSliceType, compareSliceValue]);
+  }, [user, compareEnabled, compareSliceType, compareSliceValue, managed?.organizationId, rpc]);
 
   useEffect(() => {
     loadUsage();
@@ -700,7 +707,7 @@ export default function PTPDashboard() {
       const res = await fetch(`${supabaseUrl}/functions/v1/generate-dashboard-narrative`, {
         method: "POST",
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-        body: JSON.stringify({ instrument_id: "INST-001", slice_type: sliceType, slice_value: sliceValue }),
+        body: JSON.stringify({ ...(managed ? { organization_id: managed.organizationId } : {}), instrument_id: "INST-001", slice_type: sliceType, slice_value: sliceValue }),
       });
       const result = await res.json();
       if (!res.ok) throw new Error(result?.error ?? "Dashboard generation failed");
@@ -711,7 +718,7 @@ export default function PTPDashboard() {
         const xRes = await fetch(`${supabaseUrl}/functions/v1/generate-cross-instrument-recommendations`, {
           method: "POST",
           headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-          body: JSON.stringify({ primary_instrument_id: "INST-001", slice_type: sliceType, slice_value: sliceValue }),
+          body: JSON.stringify({ ...(managed ? { organization_id: managed.organizationId } : {}), primary_instrument_id: "INST-001", slice_type: sliceType, slice_value: sliceValue }),
         });
         const xResult = await xRes.json();
         if (xRes.ok && xResult.generated) {
@@ -731,7 +738,7 @@ export default function PTPDashboard() {
         const dRes = await fetch(`${supabaseUrl}/functions/v1/generate-ptp-delta-narrative`, {
           method: "POST",
           headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-          body: JSON.stringify({
+          body: JSON.stringify({ ...(managed ? { organization_id: managed.organizationId } : {}),
             slice_type: sliceType,
             slice_value: sliceValue,
           }),
@@ -839,7 +846,7 @@ export default function PTPDashboard() {
         setSavingTracking(false);
         return;
       }
-      const { error } = await (supabase as any).rpc("save_org_intervention", rpcParams);
+      const { error } = await rpc("save_org_intervention", rpcParams);
       if (error) {
         throw new Error(error.message ?? "Database rejected the save");
       }

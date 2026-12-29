@@ -13,6 +13,8 @@ import SubscriptionGate from "@/components/SubscriptionGate";
 import CorpRedirect from "@/components/CorpRedirect";
 import { SuperAdminSessionProvider } from "@/hooks/useSuperAdminSession";
 import AppLayout from "@/components/AppLayout";
+import ManagedOrgLayout from "@/components/coach/ManagedOrgLayout";
+import ManageOrganizations from "@/pages/coach/ManageOrganizations";
 import OperationsGuard from "@/components/OperationsGuard";
 import Home from "./pages/marketing/Home";
 import ComingSoon from "./pages/marketing/ComingSoon";
@@ -354,6 +356,15 @@ const App = () => (
               <Route path="/coach/clients" element={<PractitionerCoachGuard><CoachClients /></PractitionerCoachGuard>} />
               <Route path="/coach/order-assessment" element={<PractitionerCoachGuard><OrderAssessment /></PractitionerCoachGuard>} />
               <Route path="/coach/client-results" element={<PractitionerCoachGuard><ClientResults /></PractitionerCoachGuard>} />
+              <Route path="/coach/manage" element={<PractitionerCoachGuard><ManageOrganizations /></PractitionerCoachGuard>} />
+              <Route path="/coach/manage/:orgId" element={<PractitionerCoachGuard><ManagedOrgLayout /></PractitionerCoachGuard>}>
+                <Route path="users" element={<AdminUsers />} />
+                <Route path="features" element={<Features />} />
+                <Route path="nai-dashboard" element={<CompanyDashboard />} />
+                <Route path="ptp-dashboard" element={<PTPDashboard />} />
+                <Route path="airsa-dashboard" element={<AirsaDashboard />} />
+                <Route path="interventions" element={<InterventionsPage />} />
+              </Route>
               <Route path="/coach/org-members" element={<PractitionerCoachGuard><OrgMembers /></PractitionerCoachGuard>} />
               <Route path="/coach/invoices" element={<PractitionerCoachGuard><CoachInvoices /></PractitionerCoachGuard>} />
               <Route path="/coach/resources" element={<RoleGuard allowedRoles={["coach"]}><Resources /></RoleGuard>} />

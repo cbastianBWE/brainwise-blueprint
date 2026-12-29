@@ -1,3 +1,4 @@
+import { useManagedOrg, useManagedOrgRpc } from "@/contexts/ManagedOrgContext";
 import { useState, useEffect, useCallback, useMemo } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
@@ -195,6 +196,8 @@ function mapHistory(r: any): HistoryEntry {
 }
 
 export default function InterventionsPage() {
+  const managed = useManagedOrg();
+  const rpc = useManagedOrgRpc();
   const { user } = useAuth();
 
   // Filter state
@@ -229,7 +232,8 @@ export default function InterventionsPage() {
   const loadList = useCallback(async () => {
     if (!user) return;
     setLoading(true);
-    const { data, error } = await (supabase as any).rpc("list_org_interventions", {
+    const { data, error } = await rpc("list_org_interventions", {
+      ...(managed ? { p_organization_id: managed.organizationId } : {}),
       p_status: null,
       p_instrument_id: null,
       p_assigned_owner: null,
@@ -243,13 +247,13 @@ export default function InterventionsPage() {
       setRows(((data ?? []) as any[]).map(mapRow));
     }
     setLoading(false);
-  }, [user]);
+  }, [user, managed?.organizationId, rpc]);
 
   const [orgName, setOrgName] = useState("");
 
   const loadOrgAdmins = useCallback(async () => {
     if (!user) return;
-    const { data: userRow } = await (supabase as any)
+    const { data: userRow } = managed ? { data: { organization_id: managed.organizationId } } : await (supabase as any)
       .from("users")
       .select("organization_id")
       .eq("id", user.id)
@@ -273,10 +277,10 @@ export default function InterventionsPage() {
       .in("account_type", ["org_admin", "company_admin"])
       .order("full_name");
     setOrgAdmins((data ?? []) as OrgAdmin[]);
-  }, [user]);
+  }, [user, managed?.organizationId, rpc]);
 
   const loadHistory = useCallback(async (interventionId: string) => {
-    const { data, error } = await (supabase as any).rpc("get_org_intervention_history", {
+    const { data, error } = await rpc("get_org_intervention_history", {
       p_intervention_id: interventionId,
     });
     if (error) {
@@ -287,7 +291,7 @@ export default function InterventionsPage() {
       ...prev,
       [interventionId]: ((data ?? []) as any[]).map(mapHistory),
     }));
-  }, []);
+  }, [managed?.organizationId, rpc]);
 
   useEffect(() => {
     loadList();
@@ -392,7 +396,7 @@ export default function InterventionsPage() {
     params: Record<string, any>,
   ): Promise<boolean> => {
     setSavingId(interventionId);
-    const { data, error } = await (supabase as any).rpc("update_org_intervention", {
+    const { data, error } = await rpc("update_org_intervention", {
       p_intervention_id: interventionId,
       ...params,
     });
@@ -428,7 +432,7 @@ export default function InterventionsPage() {
   };
 
   const handleDelete = async (interventionId: string) => {
-    const { error } = await (supabase as any).rpc("delete_org_intervention", {
+    const { error } = await rpc("delete_org_intervention", {
       p_intervention_id: interventionId,
     });
     if (error) {

@@ -1,3 +1,4 @@
+import { useManagedOrg, useManagedOrgRpc } from "@/contexts/ManagedOrgContext";
 import { useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
@@ -51,6 +52,8 @@ interface Props {
 }
 
 export default function CreateManualInterventionModal({ open, onClose, onCreated, orgAdmins }: Props) {
+  const managed = useManagedOrg();
+  const rpc = useManagedOrgRpc();
   const [sourceInstrument, setSourceInstrument] = useState("INST-002");
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
@@ -100,6 +103,7 @@ export default function CreateManualInterventionModal({ open, onClose, onCreated
     const targetDimensions = Array.from(selectedDimensions);
 
     const params: Record<string, unknown> = {
+      ...(managed ? { p_organization_id: managed.organizationId } : {}),
       p_manual_source_instrument_id: sourceInstrument,
       p_title: title.trim(),
       p_description: description.trim(),
@@ -113,7 +117,7 @@ export default function CreateManualInterventionModal({ open, onClose, onCreated
       p_target_completion_date: targetDate === "" ? null : targetDate,
     };
 
-    const { error } = await (supabase as any).rpc("create_manual_org_intervention", params);
+    const { error } = await rpc("create_manual_org_intervention", params);
 
     if (error) {
       toast.error("Failed to create: " + (error.message ?? "unknown"));

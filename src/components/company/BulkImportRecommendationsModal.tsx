@@ -1,3 +1,4 @@
+import { useManagedOrg, useManagedOrgRpc } from "@/contexts/ManagedOrgContext";
 import { useState, useEffect, useMemo, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
@@ -95,6 +96,8 @@ interface Props {
 }
 
 export default function BulkImportRecommendationsModal({ open, onClose, onImported }: Props) {
+  const managed = useManagedOrg();
+  const rpc = useManagedOrgRpc();
   const [rows, setRows] = useState<AvailableRec[]>([]);
   const [loading, setLoading] = useState(false);
   const [importing, setImporting] = useState(false);
@@ -107,7 +110,7 @@ export default function BulkImportRecommendationsModal({ open, onClose, onImport
 
   const loadRows = useCallback(async () => {
     setLoading(true);
-    const { data, error } = await (supabase as any).rpc("list_available_recommendations");
+    const { data, error } = await rpc("list_available_recommendations", ...(managed ? [{ p_organization_id: managed.organizationId }] : []));
     if (error) {
       toast.error("Failed to load recommendations: " + (error.message ?? "unknown"));
       setRows([]);
@@ -115,7 +118,7 @@ export default function BulkImportRecommendationsModal({ open, onClose, onImport
       setRows(((data ?? []) as any[]).map(mapRow));
     }
     setLoading(false);
-  }, []);
+  }, [managed?.organizationId, rpc]);
 
   useEffect(() => {
     if (open) {
@@ -204,7 +207,7 @@ export default function BulkImportRecommendationsModal({ open, onClose, onImport
         p_status: "not_started",
         p_tracking_notes: null,
       };
-      const { error } = await (supabase as any).rpc("save_org_intervention", rpcParams);
+      const { error } = await rpc("save_org_intervention", rpcParams);
       if (error) {
         failures.push({ title: rec.title, reason: error.message ?? "unknown" });
       } else {

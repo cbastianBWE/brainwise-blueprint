@@ -1,3 +1,4 @@
+import { useManagedOrg, useManagedOrgRpc } from "@/contexts/ManagedOrgContext";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -487,6 +488,8 @@ function BulkInviteCard({
 }
 
 export default function AdminUsers() {
+  const managed = useManagedOrg();
+  const rpc = useManagedOrgRpc();
   const { user } = useAuth();
   const { toast } = useToast();
   const qc = useQueryClient();
@@ -580,6 +583,7 @@ export default function AdminUsers() {
 
   // Load org_id for current admin
   useEffect(() => {
+    if (managed) { setOrgId(managed.organizationId); return; }
     if (!user) return;
     (async () => {
       const { data } = await supabase
@@ -589,7 +593,7 @@ export default function AdminUsers() {
         .single();
       setOrgId(data?.organization_id ?? null);
     })();
-  }, [user]);
+  }, [user, managed?.organizationId]);
 
   const departmentsQuery = useQuery({
     queryKey: ["admin-departments", orgId],
@@ -644,10 +648,12 @@ export default function AdminUsers() {
   };
 
   const orgUsersQuery = useQuery({
-    queryKey: ["admin-org-users", orgId],
+    queryKey: ["admin-org-users", orgId, ...(managed ? ["managed"] : [])],
     enabled: !!orgId,
     queryFn: async () => {
-      const { data, error } = await (supabase as any)
+      const { data, error } = managed
+        ? await rpc("org_admin_members_list", { p_org: orgId })
+        : await (supabase as any)
         .from("admin_org_users_view")
         .select("id, email, full_name, account_type, organization_id, department_id, org_level, deactivated_at, reactivation_deadline, deactivation_reason, supervisor_user_id, department_joined_id, department_joined_name, supervisor_joined_id, supervisor_joined_email, supervisor_joined_full_name")
         .eq("organization_id", orgId!)
@@ -694,16 +700,16 @@ export default function AdminUsers() {
 
   const opsUsersQuery = useQuery({
     queryKey: ["admin-ops-users", orgId],
-    enabled: !!orgId,
+    enabled: !!orgId && !managed,
     queryFn: async () => {
-      const { data, error } = await (supabase.rpc as any)("ops_org_user_list");
+      const { data, error } = await rpc("ops_org_user_list");
       if (error) return null;
       const map: Record<string, { role: string; status: string }> = {};
       for (const r of (data || []) as any[]) map[r.user_id] = { role: r.role, status: r.status };
       return map;
     },
   });
-  const opsRoles = opsUsersQuery.data ?? null;
+  const opsRoles = managed ? null : opsUsersQuery.data ?? null;
 
   const openAccessDrawer = (u: { id: string; email: string; full_name: string | null }) => {
     setAccessRow(u);
@@ -712,7 +718,7 @@ export default function AdminUsers() {
   const handleGrantAccess = async () => {
     if (!accessRow) return;
     setAccessBusy(true);
-    const { error } = await (supabase.rpc as any)("ops_grant_operations_access", {
+    const { error } = await rpc("ops_grant_operations_access", {
       p_user_id: accessRow.id, p_role: accessRole, p_platform_org_id: null,
     });
     setAccessBusy(false);
@@ -724,7 +730,7 @@ export default function AdminUsers() {
   const handleRevokeAccess = async () => {
     if (!accessRow) return;
     setAccessBusy(true);
-    const { error } = await (supabase.rpc as any)("ops_revoke_operations_access", {
+    const { error } = await rpc("ops_revoke_operations_access", {
       p_user_id: accessRow.id, p_platform_org_id: null,
     });
     setAccessBusy(false);
@@ -763,6 +769,7 @@ export default function AdminUsers() {
     if (!user) return false;
     if (u.id === user.id) return false;
     if (u.deactivated_at) return false;
+    if (managed && u.account_type !== "corporate_employee") return false;
     if (u.account_type === "company_admin" || u.account_type === "org_admin" || u.account_type === "brainwise_super_admin") return false;
     return true;
   };
@@ -783,7 +790,7 @@ export default function AdminUsers() {
       return changed ? next : prev;
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [orgUsersQuery.data, user?.id]);
+  }, [orgUsersQuery.data, user?.id, managed?.organizationId]);
 
   const handleDeptSelectChange = (value: string) => {
     if (value === ADD_DEPT_VALUE) {
@@ -798,7 +805,7 @@ export default function AdminUsers() {
     const name = newDeptName.trim();
     if (!name || !orgId) return;
     setCreatingDept(true);
-    const { error } = await (supabase.rpc as any)("department_create", {
+    const { error } = await rpc("department_create", {
       p_organization_id: orgId,
       p_name: name,
     });
@@ -1141,7 +1148,7 @@ export default function AdminUsers() {
   const handleConfirmReactivate = async () => {
     if (!reactivateDialog.userId) return;
     setReactivateDialog((s) => ({ ...s, sending: true }));
-    const { error } = await (supabase.rpc as any)("user_reactivate", {
+    const { error } = await rpc("user_reactivate", {
       p_target_user_id: reactivateDialog.userId,
     });
     if (error) {
@@ -1183,7 +1190,7 @@ export default function AdminUsers() {
     if (!supervisorDialog.userId) return;
     setSupervisorDialog((s) => ({ ...s, sending: true }));
     const supervisorId = supervisorDialog.selectedSupervisorId === "__unset__" ? null : supervisorDialog.selectedSupervisorId;
-    const { error } = await (supabase.rpc as any)("user_assign_supervisor", {
+    const { error } = await rpc("user_assign_supervisor", {
       p_target_user_id: supervisorDialog.userId,
       p_supervisor_user_id: supervisorId,
     });
@@ -1208,7 +1215,7 @@ export default function AdminUsers() {
   const handleReconcileSupervisors = async () => {
     if (!orgId) return;
     setReconciling(true);
-    const { data, error } = await (supabase.rpc as any)("reconcile_supervisors_for_org", {
+    const { data, error } = await rpc("reconcile_supervisors_for_org", {
       p_organization_id: orgId,
     });
     setReconciling(false);
@@ -1339,7 +1346,7 @@ export default function AdminUsers() {
     <div className="p-6 space-y-6">
       <div>
         <h1 className="text-2xl font-semibold text-foreground">User Management</h1>
-        <p className="text-muted-foreground mt-1">Manage members of your organization.</p>
+        <p className="text-muted-foreground mt-1">{managed ? `Manage members of ${managed.organizationName}.` : "Manage members of your organization."}</p>
       </div>
 
       {manualCodeAlert && (
@@ -1817,7 +1824,7 @@ export default function AdminUsers() {
                           <TableCell>{u.supervisor?.full_name || u.supervisor?.email || "—"}</TableCell>
                           <TableCell>{u.org_level || "—"}</TableCell>
                           <TableCell className="text-right">
-                            {isSelf || graceExpired ? (
+                            {isSelf || graceExpired || (managed && inGrace && u.account_type !== "corporate_employee") ? (
                               <span className="text-muted-foreground">—</span>
                             ) : inGrace ? (
                               <div className="flex justify-end gap-2">
@@ -1835,10 +1842,10 @@ export default function AdminUsers() {
                                     </Button>
                                   </DropdownMenuTrigger>
                                   <DropdownMenuContent align="end">
-                                    <DropdownMenuItem onClick={() => openResetDialog(u)}>
+                                    {(!managed || u.account_type === "corporate_employee") && <DropdownMenuItem onClick={() => openResetDialog(u)}>
                                       <KeyRound className="h-3.5 w-3.5 mr-2" />
                                       Reset password
-                                    </DropdownMenuItem>
+                                    </DropdownMenuItem>}
                                     <DropdownMenuItem onClick={() => openSupervisorDialog(u)}>
                                       <Users2 className="h-3.5 w-3.5 mr-2" />
                                       Change supervisor
@@ -1849,11 +1856,11 @@ export default function AdminUsers() {
                                         CRM & Operations access
                                       </DropdownMenuItem>
                                     )}
-                                    <DropdownMenuSeparator />
+                                    {(!managed || u.account_type === "corporate_employee") && <><DropdownMenuSeparator />
                                     <DropdownMenuItem onClick={() => openDeactivateDialog(u)} className="text-destructive focus:text-destructive">
                                       <UserX className="h-3.5 w-3.5 mr-2" />
                                       Deactivate
-                                    </DropdownMenuItem>
+                                    </DropdownMenuItem></>}
                                   </DropdownMenuContent>
                                 </DropdownMenu>
                               </div>

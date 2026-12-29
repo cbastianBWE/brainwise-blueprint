@@ -1,3 +1,4 @@
+import { useManagedOrg, useManagedOrgRpc } from "@/contexts/ManagedOrgContext";
 import { useState, useEffect, useCallback, Fragment } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
@@ -186,14 +187,17 @@ interface NarrativeHistoryRow {
 type SkillSortKey = "skill_number" | "skill_name" | "domain_name" | "tci" | "blind_spot_pct" | "underestimate_pct" | "cps_growth" | "cps_strength" | "n";
 
 export default function AirsaDashboard() {
+  const managed = useManagedOrg();
+  const rpc = useManagedOrgRpc();
+  const scopeOrganization = (query: any) => managed ? query.eq("organization_id", managed.organizationId) : query;
   const { user } = useAuth();
   const navigate = useNavigate();
   const { loading: orgAccessLoading, orgInstrumentIncluded } = useOrgInstrumentAccess();
   const allowed = !orgAccessLoading && orgInstrumentIncluded(DASHBOARD_INSTRUMENT_UUIDS.AIRSA);
 
   useEffect(() => {
-    if (!orgAccessLoading && !allowed) navigate("/dashboard", { replace: true });
-  }, [orgAccessLoading, allowed, navigate]);
+    if (!orgAccessLoading && !allowed) navigate(managed ? `/coach/manage/${managed.organizationId}/users` : "/dashboard", { replace: true });
+  }, [orgAccessLoading, allowed, navigate, managed?.organizationId]);
 
 
 
@@ -332,14 +336,22 @@ export default function AirsaDashboard() {
   useEffect(() => {
     if (!user) return;
     (async () => {
-      const { data } = await (supabase as any).from("departments").select("id, name").order("name");
+      const { data } = await scopeOrganization((supabase as any).from("departments").select("id, name")).order("name");
       setDepartments((data ?? []).map((d: any) => ({ id: d.id, name: d.name })));
     })();
-  }, [user]);
+  }, [user, managed?.organizationId, rpc]);
 
   useEffect(() => {
     if (!user) return;
     (async () => {
+      if (managed) {
+        const { data, error } = await rpc("org_admin_members_list", { p_org: managed.organizationId });
+        if (error) { toast.error(error.message); setSupervisors([]); return; }
+        const members = data ?? [];
+        const supervisorIds = new Set(members.map((m: any) => m.supervisor_user_id).filter(Boolean));
+        setSupervisors(members.filter((m: any) => supervisorIds.has(m.id)).sort((a: any, b: any) => (a.full_name ?? "").localeCompare(b.full_name ?? "")));
+        return;
+      }
       const { data: subordinates } = await (supabase as any)
         .from("users")
         .select("supervisor_user_id")
@@ -354,28 +366,29 @@ export default function AirsaDashboard() {
         .order("full_name");
       setSupervisors((supervisorRows ?? []) as Supervisor[]);
     })();
-  }, [user]);
+  }, [user, managed?.organizationId, rpc]);
 
   const loadAggregate = useCallback(async () => {
     if (!user) return;
     setLoadingAgg(true);
-    const { data, error } = await (supabase as any).rpc("get_airsa_aggregate", {
+    const { data, error } = await rpc("get_airsa_aggregate", {
+      ...(managed ? { p_organization_id: managed.organizationId } : {}),
       p_slice_type: sliceType,
       p_slice_value: sliceValue,
     });
     if (error) { toast.error("Failed to load AIRSA aggregate"); console.error(error); setAggregate(null); }
     else setAggregate(data as AirsaAggregate);
     setLoadingAgg(false);
-  }, [user, sliceType, sliceValue]);
+  }, [user, sliceType, sliceValue, managed?.organizationId, rpc]);
 
   useEffect(() => { loadAggregate(); }, [loadAggregate]);
 
   const loadNarrative = useCallback(async () => {
     if (!user) return;
     setLoadingNarrative(true);
-    const { data, error } = await (supabase as any)
+    const { data, error } = await scopeOrganization((supabase as any)
       .from("org_dashboard_narratives")
-      .select("id, generated_at, participant_count, index_score, narrative_text")
+      .select("id, generated_at, participant_count, index_score, narrative_text"))
       .eq("instrument_id", "INST-003")
       .eq("slice_type", sliceType)
       .eq("slice_value", sliceValue)
@@ -385,22 +398,22 @@ export default function AirsaDashboard() {
     if (!error && data) setLatestNarrative(data as StoredAirsaNarrative);
     else setLatestNarrative(null);
     setLoadingNarrative(false);
-  }, [user, sliceType, sliceValue]);
+  }, [user, sliceType, sliceValue, managed?.organizationId, rpc]);
 
   useEffect(() => { loadNarrative(); }, [loadNarrative]);
 
   const loadNarrativeHistory = useCallback(async () => {
     if (!user) return;
-    const { data } = await (supabase as any)
+    const { data } = await scopeOrganization((supabase as any)
       .from("org_dashboard_narratives")
-      .select("id, generated_at, participant_count, index_score")
+      .select("id, generated_at, participant_count, index_score"))
       .eq("instrument_id", "INST-003")
       .eq("slice_type", sliceType)
       .eq("slice_value", sliceValue)
       .order("generated_at", { ascending: false })
       .limit(20);
     setNarrativeHistory((data ?? []) as NarrativeHistoryRow[]);
-  }, [user, sliceType, sliceValue]);
+  }, [user, sliceType, sliceValue, managed?.organizationId, rpc]);
 
   useEffect(() => { loadNarrativeHistory(); }, [loadNarrativeHistory]);
 
@@ -416,7 +429,7 @@ export default function AirsaDashboard() {
       const res = await fetch(`${supabaseUrl}/functions/v1/generate-airsa-org-narrative`, {
         method: "POST",
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-        body: JSON.stringify({ slice_type: sliceType, slice_value: sliceValue }),
+        body: JSON.stringify({ ...(managed ? { organization_id: managed.organizationId } : {}), slice_type: sliceType, slice_value: sliceValue }),
       });
       const result = await res.json();
       if (!res.ok) throw new Error(result.error ?? "Narrative generation failed");

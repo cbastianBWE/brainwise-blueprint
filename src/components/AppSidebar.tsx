@@ -1,3 +1,4 @@
+import { useManagedOrganizations } from "@/contexts/ManagedOrgContext";
 import { Fragment } from "react";
 import {
   LayoutDashboard, BarChart3, ClipboardList, ClipboardCheck, MessageSquare, BookOpen, Settings,
@@ -205,6 +206,7 @@ function formatAccountType(type: string | null | undefined): string {
 }
 
 export function AppSidebar() {
+  const managedOrganizations = useManagedOrganizations();
   const { state } = useSidebar();
   const collapsed = state === "collapsed";
   const location = useLocation();
@@ -298,6 +300,13 @@ export function AppSidebar() {
       }
     }
 
+    if (managedOrganizations.isSuccess && managedOrganizations.data.length > 0) {
+      const orgIdx = items.findIndex(i => i.url === "/coach/org-members");
+      if (orgIdx !== -1) {
+        items = [...items];
+        items.splice(orgIdx + 1, 0, { title: "Manage Organization", url: "/coach/manage", icon: ShieldCheck });
+      }
+    }
     if (isMentor || isSuperAdmin) {
       const clientsIdx = items.findIndex((i) => i.url === "/coach/clients");
       if (clientsIdx !== -1) {
@@ -485,7 +494,7 @@ export function AppSidebar() {
                       ) : (
                         <NavLink
                           to={item.url}
-                          end
+                          end={item.url !== "/coach/manage"}
                           className="hover:bg-sidebar-accent"
                           activeClassName="bg-sidebar-accent text-sidebar-accent-foreground font-medium"
                         >

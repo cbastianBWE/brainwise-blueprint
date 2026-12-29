@@ -10,6 +10,8 @@ import {
 } from "@/components/ui/dialog";
 import { Loader2, Search, UserPlus, Trash2 } from "lucide-react";
 import { format } from "date-fns";
+import { Switch } from "@/components/ui/switch";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 
 interface OrgCoach {
   coach_user_id: string;
@@ -17,6 +19,9 @@ interface OrgCoach {
   email: string;
   assigned_at: string;
   note: string | null;
+  can_manage: boolean;
+  can_manage_set_at: string | null;
+  is_super_admin: boolean;
 }
 interface CoachHit { user_id: string; full_name: string | null; email: string; }
 
@@ -32,6 +37,8 @@ export default function CompanyCoachesSection({ orgId }: { orgId: string }) {
   const [searching, setSearching] = useState(false);
   const [assigningId, setAssigningId] = useState<string | null>(null);
   const [removing, setRemoving] = useState<string | null>(null);
+  const [managementChange, setManagementChange] = useState<{ coach: OrgCoach; enabled: boolean } | null>(null);
+  const [managementBusy, setManagementBusy] = useState<string | null>(null);
   const searchSeq = useRef(0);
 
   const load = useCallback(async () => {
@@ -60,6 +67,25 @@ export default function CompanyCoachesSection({ orgId }: { orgId: string }) {
   }, [query, addOpen]);
 
   const assignedIds = new Set(coaches.map(c => c.coach_user_id));
+
+  const confirmManagement = async () => {
+    if (!managementChange || managementBusy) return;
+    const { coach, enabled } = managementChange;
+    setManagementBusy(coach.coach_user_id);
+    try {
+      const { error } = await (supabase.rpc as any)("org_set_coach_can_manage", {
+        p_organization_id: orgId, p_coach_user_id: coach.coach_user_id, p_enabled: enabled,
+      });
+      if (error) throw error;
+      toast({ title: enabled ? "Organization management turned on" : "Organization management turned off" });
+      setManagementChange(null);
+      await load();
+    } catch (error: any) {
+      toast({ title: "Couldn't change organization management", description: error.message, variant: "destructive" });
+    } finally {
+      setManagementBusy(null);
+    }
+  };
 
   const assign = async (coachUserId: string) => {
     setAssigningId(coachUserId);
@@ -92,6 +118,7 @@ export default function CompanyCoachesSection({ orgId }: { orgId: string }) {
           <CardDescription>
             An assigned practitioner can view and coach every member of this organization
             (results, development plans, coaching, and team/paired reports).
+            {" "}Turn on Can manage organization to also let them run the organization's admin tools.
           </CardDescription>
         </div>
         <Button onClick={() => setAddOpen(true)} className="gap-2 shrink-0">
@@ -114,6 +141,7 @@ export default function CompanyCoachesSection({ orgId }: { orgId: string }) {
                 <TableHead>Practitioner</TableHead>
                 <TableHead>Email</TableHead>
                 <TableHead>Assigned</TableHead>
+                <TableHead>Can manage organization</TableHead>
                 <TableHead className="text-right">Actions</TableHead>
               </TableRow>
             </TableHeader>
@@ -123,6 +151,12 @@ export default function CompanyCoachesSection({ orgId }: { orgId: string }) {
                   <TableCell>{c.full_name || "—"}</TableCell>
                   <TableCell>{c.email}</TableCell>
                   <TableCell>{c.assigned_at ? format(new Date(c.assigned_at), "MMM d, yyyy") : ""}</TableCell>
+                  <TableCell>
+                    {c.is_super_admin ? <span className="text-sm text-muted-foreground">Full access already</span> : <div className="space-y-1">
+                      <Switch aria-label={`Can manage organization for ${c.full_name || c.email}`} checked={c.can_manage} disabled={managementBusy === c.coach_user_id} onCheckedChange={enabled => setManagementChange({ coach: c, enabled })} />
+                      {c.can_manage && c.can_manage_set_at && <p className="text-xs text-muted-foreground">Since {format(new Date(c.can_manage_set_at), "MMM d, yyyy")}</p>}
+                    </div>}
+                  </TableCell>
                   <TableCell className="text-right">
                     <Button
                       variant="ghost"
@@ -143,6 +177,21 @@ export default function CompanyCoachesSection({ orgId }: { orgId: string }) {
           </Table>
         )}
       </CardContent>
+
+      <AlertDialog open={!!managementChange} onOpenChange={open => { if (!open && !managementBusy) setManagementChange(null); }}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{managementChange?.enabled ? `Let ${managementChange.coach.full_name || managementChange.coach.email} manage this organization?` : `Stop ${managementChange?.coach.full_name || managementChange?.coach.email} managing this organization?`}</AlertDialogTitle>
+            <AlertDialogDescription>{managementChange?.enabled
+              ? "They will be able to invite and deactivate employees, reset employee passwords, change organization features, and use the dashboards and interventions. They cannot invite admins, change admin accounts, or change the contract. Everything they do is logged. Members should be told before you turn this on."
+              : "They lose these tools right away. They stay assigned as a practitioner and keep seeing results."}</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={!!managementBusy}>Cancel</AlertDialogCancel>
+            <AlertDialogAction disabled={!!managementBusy} onClick={event => { event.preventDefault(); void confirmManagement(); }}>{managementChange?.enabled ? "Turn on" : "Turn off"}</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       <Dialog open={addOpen} onOpenChange={(o) => { setAddOpen(o); if (!o) { setQuery(""); setHits([]); } }}>
         <DialogContent className="max-w-lg">

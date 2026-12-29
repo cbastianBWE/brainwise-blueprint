@@ -1,3 +1,4 @@
+import { useManagedOrg, useManagedOrgRpc } from "@/contexts/ManagedOrgContext";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAccountRole } from "@/lib/accountRoles";
@@ -21,6 +22,8 @@ interface UseOrgInstrumentAccessResult {
  * always allowed.
  */
 export function useOrgInstrumentAccess(): UseOrgInstrumentAccessResult {
+  const managed = useManagedOrg();
+  const rpc = useManagedOrgRpc();
   const { isSuperAdmin, loading: roleLoading } = useAccountRole();
   const [loading, setLoading] = useState(true);
   const [includedSet, setIncludedSet] = useState<Set<string>>(new Set());
@@ -30,7 +33,7 @@ export function useOrgInstrumentAccess(): UseOrgInstrumentAccessResult {
 
     let cancelled = false;
 
-    if (isSuperAdmin) {
+    if (isSuperAdmin && !managed) {
       setIncludedSet(new Set());
       setLoading(false);
       return;
@@ -38,10 +41,14 @@ export function useOrgInstrumentAccess(): UseOrgInstrumentAccessResult {
 
     (async () => {
       setLoading(true);
-      const { data, error } = await supabase
+      const response = managed
+        ? await rpc("org_features_get", { p_org: managed.organizationId })
+        : await supabase
         .from("organization_features_view")
         .select("instruments_included")
         .maybeSingle();
+      const { error } = response;
+      const data = managed ? response.data?.[0] : response.data;
 
       if (cancelled) return;
 
@@ -58,11 +65,11 @@ export function useOrgInstrumentAccess(): UseOrgInstrumentAccessResult {
     return () => {
       cancelled = true;
     };
-  }, [isSuperAdmin, roleLoading]);
+  }, [isSuperAdmin, roleLoading, managed?.organizationId, rpc]);
 
   return {
     loading: roleLoading || loading,
-    isSuperAdmin,
-    orgInstrumentIncluded: (uuid: string) => isSuperAdmin || includedSet.has(uuid),
+    isSuperAdmin: isSuperAdmin && !managed,
+    orgInstrumentIncluded: (uuid: string) => (isSuperAdmin && !managed) || includedSet.has(uuid),
   };
 }

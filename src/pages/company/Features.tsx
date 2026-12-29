@@ -1,3 +1,4 @@
+import { useManagedOrg, useManagedOrgRpc } from "@/contexts/ManagedOrgContext";
 import { useEffect, useMemo, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
@@ -84,6 +85,8 @@ const PAGE_SIZE = 20;
 /* ---------- Component ---------- */
 
 export default function Features() {
+  const managed = useManagedOrg();
+  const rpc = useManagedOrgRpc();
   const { user } = useAuth();
   const { isOrgAdmin, loading: roleLoading } = useAccountRole();
 
@@ -112,10 +115,10 @@ export default function Features() {
       setLoading(true);
       try {
         const [featuresRes, instrumentsRes, membersRes, overridesRes] = await Promise.all([
-          supabase.from("organization_features_view").select("*").limit(1).maybeSingle(),
+          managed ? rpc("org_features_get", { p_org: managed.organizationId }) : supabase.from("organization_features_view").select("*").limit(1).maybeSingle(),
           supabase.from("instruments").select("id, short_name, instrument_name").order("instrument_id"),
-          supabase.from("admin_org_users_view").select("id, email, full_name, account_type, deactivated_at").order("full_name", { nullsFirst: false }),
-          supabase.from("member_feature_overrides").select("user_id, feature, enabled"),
+          managed ? rpc("org_admin_members_list", { p_org: managed.organizationId }) : supabase.from("admin_org_users_view").select("id, email, full_name, account_type, deactivated_at").order("full_name", { nullsFirst: false }),
+          managed ? Promise.resolve({ data: [], error: null }) : supabase.from("member_feature_overrides").select("user_id, feature, enabled"),
         ]);
 
         if (cancelled) return;
@@ -125,7 +128,7 @@ export default function Features() {
         if (membersRes.error) throw membersRes.error;
         if (overridesRes.error) throw overridesRes.error;
 
-        const baseFeatures = featuresRes.data as Omit<EffectiveFeatures, "mfa_required" | "ptp_assigned_context"> | null;
+        const baseFeatures = (managed ? featuresRes.data?.[0] ?? null : featuresRes.data) as Omit<EffectiveFeatures, "mfa_required" | "ptp_assigned_context"> | null;
         let merged: EffectiveFeatures | null = null;
         if (baseFeatures) {
           const orgRes = await supabase
@@ -143,11 +146,19 @@ export default function Features() {
           };
         }
 
+        const activeMembers = ((membersRes.data ?? []) as OrgMember[]).filter(m => !m.deactivated_at);
+        if (managed) activeMembers.sort((a, b) => (a.full_name ?? "￿").localeCompare(b.full_name ?? "￿"));
+        const overrideResult = managed
+          ? await supabase.from("member_feature_overrides").select("user_id, feature, enabled")
+          : overridesRes;
+        if (overrideResult.error) throw overrideResult.error;
+        if (cancelled) return;
+        const memberIds = new Set(activeMembers.map(m => m.id));
         setFeatures(merged);
         setInstruments((instrumentsRes.data ?? []) as Instrument[]);
         // Exclude deactivated users from the overrides table
-        setMembers(((membersRes.data ?? []) as OrgMember[]).filter((m) => !m.deactivated_at));
-        setOverrides((overridesRes.data ?? []) as Override[]);
+        setMembers(activeMembers);
+        setOverrides(((overrideResult.data ?? []) as Override[]).filter(o => !managed || memberIds.has(o.user_id)));
       } catch (err: unknown) {
         const msg = err instanceof Error ? err.message : String(err);
         toast.error("Failed to load features: " + msg);
@@ -157,7 +168,7 @@ export default function Features() {
     })();
 
     return () => { cancelled = true; };
-  }, [user]);
+  }, [user, managed?.organizationId, rpc]);
 
   /* ---------- Derived data ---------- */
 
@@ -221,7 +232,7 @@ export default function Features() {
       return [...filtered, { user_id: userId, feature: featureKey, enabled: newEnabled }];
     });
 
-    const { error } = await supabase.rpc("member_feature_override_set", {
+    const { error } = await rpc("member_feature_override_set", {
       p_user: userId,
       p_feature: featureKey,
       p_enabled: newEnabled,
@@ -247,7 +258,7 @@ export default function Features() {
     const prev = features.supervisor_dashboard_enabled;
     setFeatures({ ...features, supervisor_dashboard_enabled: newEnabled });
 
-    const { error } = await supabase.rpc("supervisor_dashboard_set", {
+    const { error } = await rpc("supervisor_dashboard_set", {
       p_org: features.organization_id,
       p_enabled: newEnabled,
     });
@@ -265,7 +276,7 @@ export default function Features() {
     setPtpInFlight(true);
     const prev = features.ptp_assigned_context;
     setFeatures({ ...features, ptp_assigned_context: value });
-    const { error } = await supabase.rpc(
+    const { error } = await rpc(
       "org_set_ptp_assigned_context" as never,
       { p_organization_id: features.organization_id, p_context: value } as never,
     );
@@ -285,7 +296,7 @@ export default function Features() {
     const prev = features.mfa_required;
     setFeatures({ ...features, mfa_required: newEnabled });
 
-    const { error } = await supabase.rpc("org_set_mfa_required", {
+    const { error } = await rpc("org_set_mfa_required", {
       p_organization_id: features.organization_id,
       p_enabled: newEnabled,
     });
@@ -320,7 +331,7 @@ export default function Features() {
         <div>
           <h1 className="text-3xl font-bold tracking-tight">Organization Features</h1>
           <p className="text-muted-foreground mt-2">
-            Manage your organization's contract features and per-member overrides.
+            {managed ? "Manage this organization's contract features and per-member overrides." : "Manage your organization's contract features and per-member overrides."}
           </p>
         </div>
         <Card>
@@ -340,7 +351,7 @@ export default function Features() {
         </div>
         <Card>
           <CardContent className="py-12 text-center text-muted-foreground">
-            No contract found for your organization. Contact your BrainWise representative.
+            {managed ? 'No contract found for this organization. Contact BrainWise.' : 'No contract found for your organization. Contact your BrainWise representative.'}
           </CardContent>
         </Card>
       </div>
@@ -358,7 +369,7 @@ export default function Features() {
         <div>
           <h1 className="text-3xl font-bold tracking-tight">Organization Features</h1>
           <p className="text-muted-foreground mt-2">
-            Manage your organization's contract features and per-member overrides.
+            {managed ? "Manage this organization's contract features and per-member overrides." : "Manage your organization's contract features and per-member overrides."}
           </p>
         </div>
 
@@ -370,7 +381,7 @@ export default function Features() {
               Effective Features
             </CardTitle>
             <CardDescription>
-              Your current contract configuration. Read-only — contact BrainWise to modify.
+              {managed ? "This organization's current contract configuration. Read-only. Contact BrainWise to modify." : "Your current contract configuration. Read-only \u2014 contact BrainWise to modify."}
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-6">
@@ -419,18 +430,18 @@ export default function Features() {
               </div>
             </div>
             <p className="text-sm text-muted-foreground border-t pt-4">
-              For contract changes (tier upgrades, instrument additions, allowance adjustments), contact your BrainWise representative.
+              {managed ? 'For contract changes (tier upgrades, instrument additions, allowance adjustments), Contact BrainWise.' : 'For contract changes (tier upgrades, instrument additions, allowance adjustments), contact your BrainWise representative.'}
             </p>
           </CardContent>
         </Card>
 
         {/* ---------- Card 2: Supervisor Dashboard (org_admin only) ---------- */}
-        {isOrgAdmin && (
+        {(isOrgAdmin || managed) && (
           <Card>
             <CardHeader>
               <CardTitle>Supervisor Dashboard Access</CardTitle>
               <CardDescription>
-                When enabled, supervisors in your organization can view dashboards for their direct reports.
+                {managed ? 'When enabled, supervisors in this organization can view dashboards for their direct reports.' : 'When enabled, supervisors in your organization can view dashboards for their direct reports.'}
               </CardDescription>
             </CardHeader>
             <CardContent>
@@ -452,7 +463,7 @@ export default function Features() {
         )}
 
         {/* ---------- Card: Two-Factor Authentication (org_admin only) ---------- */}
-        {isOrgAdmin && (
+        {(isOrgAdmin || managed) && (
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
@@ -460,7 +471,7 @@ export default function Features() {
                 Two-Factor Authentication
               </CardTitle>
               <CardDescription>
-                When enabled, all users in your organization must set up two-factor authentication to access the platform.
+                {managed ? 'When enabled, all users in this organization must set up two-factor authentication to access the platform.' : 'When enabled, all users in your organization must set up two-factor authentication to access the platform.'}
               </CardDescription>
             </CardHeader>
             <CardContent>
@@ -536,7 +547,7 @@ export default function Features() {
               Member Feature Overrides
             </CardTitle>
             <CardDescription>
-              Disable specific features for individual members. Cannot grant features beyond your contract.
+              Disable specific features for individual members. {managed ? "Cannot grant features beyond this organization’s contract." : "Cannot grant features beyond your contract."}
               Deactivated members are not shown.
             </CardDescription>
           </CardHeader>
@@ -553,7 +564,7 @@ export default function Features() {
 
             {filteredMembers.length === 0 ? (
               <div className="py-12 text-center text-muted-foreground">
-                {search ? "No members match your search." : "No active members in your organization."}
+                {search ? "No members match your search." : (managed ? "No active members in this organization." : "No active members in your organization.")}
               </div>
             ) : (
               <>
@@ -600,7 +611,7 @@ export default function Features() {
                                       <Switch checked={false} disabled />
                                     </span>
                                   </TooltipTrigger>
-                                  <TooltipContent>Not in your organization's contract</TooltipContent>
+                                  <TooltipContent>{managed ? "Not in this organization's contract" : "Not in your organization's contract"}</TooltipContent>
                                 </Tooltip>
                               )}
                             </TableCell>
