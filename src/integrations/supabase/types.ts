@@ -122,6 +122,86 @@ export type Database = {
           },
         ]
       }
+      account_erasure_log: {
+        Row: {
+          erased_at: string
+          requested_at: string | null
+          rows_removed: NonNullable<Json>
+          scores_kept_for_org: boolean
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          erased_at?: string
+          requested_at?: string | null
+          rows_removed?: NonNullable<Json>
+          scores_kept_for_org: boolean
+          user_id: string
+        }
+        Update: {
+          erased_at?: string
+          requested_at?: string | null
+          rows_removed?: NonNullable<Json>
+          scores_kept_for_org?: boolean
+          user_id?: string
+        }
+        Relationships: []
+      }
+      account_reactivation_attempts: {
+        Row: {
+          attempted_at: string
+          id: number
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          attempted_at?: string
+          id?: never
+          user_id: string
+        }
+        Update: {
+          attempted_at?: string
+          id?: never
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "account_reactivation_attempts_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "admin_org_users_view"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "account_reactivation_attempts_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "admin_org_users_view"
+            referencedColumns: ["supervisor_joined_id"]
+          },
+          {
+            foreignKeyName: "account_reactivation_attempts_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "org_users_public"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "account_reactivation_attempts_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "reporting_users"
+            referencedColumns: ["user_id"]
+          },
+          {
+            foreignKeyName: "account_reactivation_attempts_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       agent_digest_runs: {
         Row: {
           dispatched: boolean
@@ -13503,20 +13583,20 @@ export type Database = {
         Row: {
           pair_role: string
           paired_profile_id: string
-          source_assessment_id: string
+          source_assessment_id: string | null
           user_id: string
         }
         ComputedFields: never
         Insert: {
           pair_role: string
           paired_profile_id: string
-          source_assessment_id: string
+          source_assessment_id?: string | null
           user_id: string
         }
         Update: {
           pair_role?: string
           paired_profile_id?: string
-          source_assessment_id?: string
+          source_assessment_id?: string | null
           user_id?: string
         }
         Relationships: [
@@ -20349,18 +20429,18 @@ export type Database = {
       }
       team_profile_subjects: {
         Row: {
-          source_assessment_id: string
+          source_assessment_id: string | null
           team_profile_id: string
           user_id: string
         }
         ComputedFields: never
         Insert: {
-          source_assessment_id: string
+          source_assessment_id?: string | null
           team_profile_id: string
           user_id: string
         }
         Update: {
-          source_assessment_id?: string
+          source_assessment_id?: string | null
           team_profile_id?: string
           user_id?: string
         }
@@ -23287,6 +23367,17 @@ export type Database = {
         Args: { p_version_hash: string; p_version_id: string }
         Returns: Json
       }
+      account_erasure_due: {
+        Args: { p_limit?: number }
+        Returns: {
+          user_id: string
+        }[]
+      }
+      account_erasure_files: { Args: { p_user_id: string }; Returns: Json }
+      account_reactivation_check: {
+        Args: { p_email: string; p_password: string }
+        Returns: Json
+      }
       admin_assign_or_invite_org_admin: {
         Args: { p_email: string; p_organization_id: string }
         Returns: Json
@@ -25685,6 +25776,7 @@ export type Database = {
         }
         Returns: Json
       }
+      erase_deleted_account: { Args: { p_user_id: string }; Returns: Json }
       expire_pending_newsletter_confirmations: {
         Args: Record<PropertyKey, never>
         Returns: Json
