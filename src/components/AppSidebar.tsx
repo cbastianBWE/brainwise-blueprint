@@ -1,3 +1,4 @@
+import { purchasesEnabled } from "@/lib/platform";
 import { useManagedOrganizations } from "@/contexts/ManagedOrgContext";
 import { Fragment } from "react";
 import {
@@ -351,7 +352,7 @@ export function AppSidebar() {
     { title: 'Notifications', url: '/settings/notifications', icon: Bell },
     { title: 'Privacy & Permissions', url: '/settings/privacy', icon: Shield },
     { title: 'Access History', url: '/settings/access-history', icon: History },
-    ...(isCorp ? [] : [{ title: 'Billing & Receipts', url: '/settings/billing', icon: CreditCard }]),
+    ...(isCorp || !purchasesEnabled() ? [] : [{ title: 'Billing & Receipts', url: '/settings/billing', icon: CreditCard }]),
   ];
 
   const coachSettingsSubItems: typeof settingsSubItems = [
@@ -359,7 +360,7 @@ export function AppSidebar() {
     { title: 'Notifications', url: '/settings/notifications', icon: Bell },
     { title: 'Privacy & Permissions', url: '/settings/privacy', icon: Shield },
     { title: 'Access History', url: '/settings/access-history', icon: History },
-    { title: 'Billing & Receipts', url: '/settings/billing', icon: CreditCard, disabled: true, badge: 'Coming Soon' },
+    ...(purchasesEnabled() ? [{ title: 'Billing & Receipts', url: '/settings/billing', icon: CreditCard, disabled: true, badge: 'Coming Soon' }] : []),
   ];
 
   return (

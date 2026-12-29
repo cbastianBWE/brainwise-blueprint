@@ -1,3 +1,4 @@
+import { publicOrigin } from "@/lib/platform";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -144,7 +145,7 @@ export default function Departed() {
           personal_email: rpcData?.personal_email_pending ?? profile.personal_email_pending,
           conversion_token: rpcData?.conversion_token,
           token_expires_at: rpcData?.expires_at,
-          app_origin: window.location.origin,
+          app_origin: publicOrigin(),
         }),
       }
     );
@@ -212,7 +213,7 @@ export default function Departed() {
           personal_email: rpcData?.personal_email_pending ?? trimmedEmail,
           conversion_token: rpcData?.conversion_token,
           token_expires_at: rpcData?.expires_at,
-          app_origin: window.location.origin,
+          app_origin: publicOrigin(),
         }),
       }
     );

@@ -1,3 +1,4 @@
+import { publicOrigin } from "@/lib/platform";
 import { useState, useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
@@ -108,7 +109,7 @@ const ResetPassword = () => {
     const handleResend = async () => {
       setResendLoading(true);
       const { error } = await supabase.auth.resetPasswordForEmail(resendEmail.trim(), {
-        redirectTo: `${window.location.origin}/reset-password`,
+        redirectTo: `${publicOrigin()}/reset-password`,
       });
       setResendLoading(false);
       if (error) {

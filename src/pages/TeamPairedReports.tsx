@@ -1,3 +1,4 @@
+import { goToCheckout, purchasesEnabled } from "@/lib/platform";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
@@ -267,7 +268,7 @@ export default function TeamPairedReports() {
     }
     const res = data as { url?: string; payer: "coach" | "client" };
     if (res.payer === "coach" && res.url) {
-      window.location.href = res.url;
+      goToCheckout(res.url);
       return;
     }
     setOrderBusyId(null);
@@ -365,7 +366,7 @@ export default function TeamPairedReports() {
                       <TableCell>{formatMoney(o.amount_cents)}</TableCell>
                       <TableCell>{orderStatusBadge(o.status)}</TableCell>
                       <TableCell className="text-right">
-                        {o.status === "pending_payment" && o.payer === "coach" && (
+                        {purchasesEnabled() && o.status === "pending_payment" && o.payer === "coach" && (
                           <Button size="sm" disabled={busy} onClick={() => doCheckout(o)}>
                             {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : "Pay now"}
                           </Button>
@@ -375,9 +376,11 @@ export default function TeamPairedReports() {
                             <span className="text-xs text-muted-foreground">
                               Link sent to {o.client_email ?? "participant"}
                             </span>
-                            <Button size="sm" variant="outline" disabled={busy} onClick={() => doCheckout(o, true)}>
-                              {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : "Resend link"}
-                            </Button>
+                            {purchasesEnabled() && (
+                              <Button size="sm" variant="outline" disabled={busy} onClick={() => doCheckout(o, true)}>
+                                {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : "Resend link"}
+                              </Button>
+                            )}
                           </div>
                         )}
                         {o.status === "paid" && (

@@ -1,3 +1,4 @@
+import { goToCheckout } from "@/lib/platform";
 import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useParams, useLocation } from "react-router-dom";
@@ -187,7 +188,7 @@ export default function OperationsInvoiceDetail() {
         return;
       }
       if (data?.url) {
-        window.location.href = data.url as string;
+        goToCheckout(data.url as string);
         return;
       }
       toast.error("Checkout did not return a URL.");

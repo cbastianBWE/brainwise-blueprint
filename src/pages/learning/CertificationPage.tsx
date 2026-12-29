@@ -1,3 +1,4 @@
+import { isNativeApp, openExternal, publicOrigin, saveFile, savePdf } from "@/lib/platform";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
@@ -105,15 +106,8 @@ const CAPTION_OPTIONS: CaptionOption[] = [
   },
 ];
 
-function triggerDownload(blob: Blob, filename: string) {
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = filename;
-  document.body.appendChild(a);
-  a.click();
-  document.body.removeChild(a);
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+function triggerDownload(blob: Blob, filename: string): Promise<void> {
+  return saveFile(blob, filename);
 }
 
 async function downloadFromUrl(src: string, filename: string) {
@@ -337,10 +331,10 @@ function CertificationTabContent({ certificationId }: { certificationId: string 
       format: [c.width, c.height],
     });
     pdf.addImage(c.toDataURL("image/png"), "PNG", 0, 0, c.width, c.height);
-    pdf.save(`BrainWise-${fileLabel}-Certificate.pdf`);
+    void savePdf(pdf, `BrainWise-${fileLabel}-Certificate.pdf`);
   };
 
-  const verifyUrl = `${window.location.origin}/verify/cert/${certification.certification_id}`;
+  const verifyUrl = `${publicOrigin()}/verify/cert/${certification.certification_id}`;
 
   const handleAddToProfile = () => {
     const params = new URLSearchParams({
@@ -355,11 +349,7 @@ function CertificationTabContent({ certificationId }: { certificationId: string 
       params.set("issueYear", String(d.getFullYear()));
       params.set("issueMonth", String(d.getMonth() + 1));
     }
-    window.open(
-      `https://www.linkedin.com/profile/add?${params.toString()}`,
-      "_blank",
-      "noopener,noreferrer",
-    );
+    openExternal(`https://www.linkedin.com/profile/add?${params.toString()}`);
   };
 
   const openShare = () => {
@@ -367,7 +357,8 @@ function CertificationTabContent({ certificationId }: { certificationId: string 
     setCaption(opt.build(display_name, verifyUrl));
     setPosted(false);
     setPostedUrl(null);
-    setManualFallback(false);
+    // The LinkedIn sign-in popup needs a browser window, so the app goes straight to manual.
+    setManualFallback(isNativeApp());
     setShareOpen(true);
   };
 
@@ -385,8 +376,8 @@ function CertificationTabContent({ certificationId }: { certificationId: string 
       /* the caption is on screen either way */
     }
     const image = await buildPostImage();
-    if (image) triggerDownload(image, `BrainWise-${fileLabel}-Certificate-for-LinkedIn.png`);
-    window.open("https://www.linkedin.com/feed/?shareActive=true", "_blank", "noopener,noreferrer");
+    if (image) await triggerDownload(image, `BrainWise-${fileLabel}-Certificate-for-LinkedIn.png`);
+    openExternal("https://www.linkedin.com/feed/?shareActive=true");
   };
 
   const postToLinkedIn = async () => {
@@ -582,7 +573,7 @@ function CertificationTabContent({ certificationId }: { certificationId: string 
                 </Button>
               )}
             </div>
-          ) : (
+          ) : isNativeApp() ? null : (
             <div className="space-y-2">
               <p className="text-xs text-muted-foreground">
                 A LinkedIn window will open so you can authorise the post. We don't keep your
@@ -606,7 +597,7 @@ function CertificationTabContent({ certificationId }: { certificationId: string 
           {manualFallback && (
             <div className="rounded-md border bg-background p-4 space-y-3">
               <div className="font-medium text-[var(--bw-navy)]">
-                Posting automatically didn't work. Do it manually instead:
+                {isNativeApp() ? "Post it on LinkedIn:" : "Posting automatically didn't work. Do it manually instead:"}
               </div>
               <ol className="list-decimal pl-5 space-y-1 text-muted-foreground">
                 <li>Paste the caption into the post box, then edit it however you like.</li>

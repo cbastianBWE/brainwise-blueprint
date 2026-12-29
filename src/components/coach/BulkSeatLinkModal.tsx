@@ -1,3 +1,4 @@
+import { PAID_ORDERS_NOTE, goToCheckout, purchasesEnabled } from "@/lib/platform";
 import { useState } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -87,6 +88,10 @@ export default function BulkSeatLinkModal({
     : null;
 
   const handleSubmit = async () => {
+    if (!purchasesEnabled()) {
+      toast.info(PAID_ORDERS_NOTE);
+      return;
+    }
     const ptpNeeded = instrumentShortId === "PTP";
     if (ptpNeeded && !preferredContext) {
       toast.error("Choose a PTP variant before sending.");
@@ -171,7 +176,7 @@ export default function BulkSeatLinkModal({
       setStage("form");
       return;
     }
-    window.location.href = checkoutData.url;
+    goToCheckout(checkoutData.url);
   };
 
   return (

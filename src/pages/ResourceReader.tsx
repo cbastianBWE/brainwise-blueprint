@@ -1,3 +1,4 @@
+import { openExternal } from "@/lib/platform";
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
@@ -216,7 +217,7 @@ function FileDownloadCard({
       });
       return;
     }
-    window.open(data.signed_url, "_blank", "noopener,noreferrer");
+    openExternal(data.signed_url);
   };
 
   return (
@@ -363,7 +364,7 @@ export default function ResourceReader() {
             <Button
               onClick={() => {
                 if (resource.url_or_content && isSafeHttpUrl(resource.url_or_content)) {
-                  window.open(resource.url_or_content, "_blank", "noopener,noreferrer");
+                  openExternal(resource.url_or_content);
                 } else {
                   toast({
                     title: "Can't open link",

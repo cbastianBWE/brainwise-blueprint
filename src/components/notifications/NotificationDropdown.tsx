@@ -1,3 +1,4 @@
+import { internalPath } from "@/lib/platform";
 import { useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -10,17 +11,6 @@ import type { NotificationRow, GetUserNotificationsResult } from "@/types/notifi
 interface Props {
   open: boolean;
   onClose: () => void;
-}
-
-function safeInternalPath(url: string | null): string | null {
-  if (!url) return null;
-  try {
-    const parsed = new URL(url, window.location.origin);
-    if (parsed.origin !== window.location.origin) return null;
-    return parsed.pathname + parsed.search + parsed.hash;
-  } catch {
-    return null;
-  }
 }
 
 import { useAuth } from "@/hooks/useAuth";
@@ -69,7 +59,7 @@ export function NotificationDropdown({ open, onClose }: Props) {
   }, [open]);
 
   const handleRowClick = (n: NotificationRow) => {
-    const path = safeInternalPath(n.action_url);
+    const path = internalPath(n.action_url);
     if (path) {
       onClose();
       navigate(path);
@@ -122,7 +112,7 @@ export function NotificationDropdown({ open, onClose }: Props) {
         )}
         {!isLoading && !isError && data && data.map((n) => {
           const wasUnread = unreadSnapshot.current.has(n.id) || !n.read_at;
-          const path = safeInternalPath(n.action_url);
+          const path = internalPath(n.action_url);
           const clickable = !!path;
           return (
             <div

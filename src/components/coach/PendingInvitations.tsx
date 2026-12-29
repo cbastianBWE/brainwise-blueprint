@@ -1,3 +1,4 @@
+import { publicOrigin } from "@/lib/platform";
 import { useEffect, useState, useCallback } from "react";
 import { toast } from "sonner";
 import { format } from "date-fns";
@@ -154,7 +155,7 @@ export default function PendingInvitations({ coachUserId, onChanged }: Props) {
       });
       return;
     }
-    const url = `${window.location.origin}/claim/${row.invite_token}`;
+    const url = `${publicOrigin()}/claim/${row.invite_token}`;
     try {
       await navigator.clipboard.writeText(url);
       toast.success("Invitation link copied", {

@@ -1,3 +1,4 @@
+import { isNativeApp } from "@/lib/platform";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Loader2, Mic, Video as VideoIcon, Square, Check, RotateCcw, Upload as UploadIcon } from "lucide-react";
 import * as UpChunk from "@mux/upchunk";
@@ -50,6 +51,11 @@ function captureBlockMessage(block: Exclude<CaptureBlock, null>, kind: "audio" |
     return `This browser will not give the page access to your ${device}. You can type your answer instead, or use your device's own dictation: ${dictationHint()}`;
   }
   return `This browser cannot record inside the page. You can type your answer instead, or use your device's own dictation: ${dictationHint()}`;
+}
+
+/** iPhones record MP4, not WebM, so the name follows what was actually recorded. */
+export function recordingExtension(blob: Blob): string {
+  return /mp4|m4a|aac/.test(blob.type) ? "mp4" : "webm";
 }
 
 // ---- MediaRecorderPane (extracted verbatim) ----
@@ -267,8 +273,10 @@ export function DictateButton({ onFinal, disabled }: { onFinal: (text: string) =
   const [fallback, setFallback] = useState<null | "unsupported" | "denied">(null);
   const recRef = useRef<any>(null);
 
+  // The phone app's web view exposes speech recognition but cannot run it.
   const hasNative =
     typeof window !== "undefined" &&
+    !isNativeApp() &&
     !!((window as any).SpeechRecognition || (window as any).webkitSpeechRecognition);
 
   const mode = !hasNative ? "unsupported" : fallback;
@@ -280,8 +288,10 @@ export function DictateButton({ onFinal, disabled }: { onFinal: (text: string) =
         <span>
           {mode === "denied"
             ? "Microphone access was blocked, so in-page dictation is unavailable. You can allow it in your browser settings, or dictate another way: "
+            : isNativeApp()
+            ? "Tap the microphone on your keyboard to dictate."
             : "This browser cannot dictate directly into the page. "}
-          {dictationHint()}
+          {!isNativeApp() && dictationHint()}
         </span>
       </p>
     );
@@ -369,7 +379,7 @@ export async function uploadCoachingRecording(args: {
       ? blob
       : new File(
           [blob],
-          `answer-${Date.now()}.webm`,
+          `answer-${Date.now()}.${recordingExtension(blob)}`,
           { type: blob.type || (kind === "audio" ? "audio/webm" : "video/webm") },
         );
   await new Promise<void>((resolve, reject) => {

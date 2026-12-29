@@ -1,3 +1,4 @@
+import { internalPath } from "@/lib/platform";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
@@ -12,17 +13,6 @@ import { supabase } from "@/integrations/supabase/client";
 import type { NotificationRow, NotificationFilter, GetUserNotificationsResult } from "@/types/notifications";
 
 const PAGE_SIZE = 20;
-
-function safeInternalPath(url: string | null): string | null {
-  if (!url) return null;
-  try {
-    const parsed = new URL(url, window.location.origin);
-    if (parsed.origin !== window.location.origin) return null;
-    return parsed.pathname + parsed.search + parsed.hash;
-  } catch {
-    return null;
-  }
-}
 
 export default function Notifications() {
   const navigate = useNavigate();
@@ -98,7 +88,7 @@ export default function Notifications() {
   };
 
   const handleRowClick = (n: NotificationRow) => {
-    const path = safeInternalPath(n.action_url);
+    const path = internalPath(n.action_url);
     if (path) navigate(path);
   };
 
@@ -155,7 +145,7 @@ export default function Notifications() {
       {items.length > 0 && (
         <Card className="divide-y">
           {items.map((n) => {
-            const path = safeInternalPath(n.action_url);
+            const path = internalPath(n.action_url);
             const clickable = !!path;
             return (
               <div

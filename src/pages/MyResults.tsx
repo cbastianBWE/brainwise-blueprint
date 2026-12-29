@@ -1,3 +1,4 @@
+import { purchasesEnabled } from "@/lib/platform";
 import { useEffect, useState, useMemo, useCallback, useRef } from "react";
 
 import { useNavigate } from "react-router-dom";
@@ -1816,17 +1817,23 @@ export default function MyResults({ isCoachView = false, adminView = false, orgP
           <AlertDialog open={showChatUpgradeDialog} onOpenChange={setShowChatUpgradeDialog}>
             <AlertDialogContent>
               <AlertDialogHeader>
-                <AlertDialogTitle>Subscription Required</AlertDialogTitle>
+                <AlertDialogTitle>{purchasesEnabled() ? "Subscription Required" : "AI chat"}</AlertDialogTitle>
                 <AlertDialogDescription>
-                  AI chat requires an active subscription. Upgrade to Base or higher to start chatting about your results.
+                  {purchasesEnabled()
+                    ? "AI chat requires an active subscription. Upgrade to Base or higher to start chatting about your results."
+                    : "This isn't included in your account yet."}
                 </AlertDialogDescription>
               </AlertDialogHeader>
               <AlertDialogFooter className="flex flex-col items-center gap-2 sm:flex-col">
-                <AlertDialogAction onClick={() => { setShowChatUpgradeDialog(false); navigate('/pricing'); }}>
-                  Upgrade to Premium
-                </AlertDialogAction>
-                <p className="text-xs text-muted-foreground text-center">Base plan also includes AI chat.</p>
-                <AlertDialogCancel>Cancel</AlertDialogCancel>
+                {purchasesEnabled() && (
+                  <>
+                    <AlertDialogAction onClick={() => { setShowChatUpgradeDialog(false); navigate('/pricing'); }}>
+                      Upgrade to Premium
+                    </AlertDialogAction>
+                    <p className="text-xs text-muted-foreground text-center">Base plan also includes AI chat.</p>
+                  </>
+                )}
+                <AlertDialogCancel>{purchasesEnabled() ? "Cancel" : "Close"}</AlertDialogCancel>
               </AlertDialogFooter>
             </AlertDialogContent>
           </AlertDialog>

@@ -1,3 +1,4 @@
+import { isNativeApp, publicOrigin, saveFile } from "@/lib/platform";
 import { useState, useEffect, useCallback } from "react";
 import { useSearchParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
@@ -271,7 +272,8 @@ function UploadExcelTab() {
     const ws = XLSX.utils.aoa_to_sheet([["first_name", "last_name", "email", "certification_type"]]);
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, "Practitioners");
-    XLSX.writeFile(wb, "coach_invite_template.xlsx");
+    if (isNativeApp()) void saveFile(new Blob([XLSX.write(wb, { type: "array", bookType: "xlsx" })]), "coach_invite_template.xlsx");
+    else XLSX.writeFile(wb, "coach_invite_template.xlsx");
   };
 
   const handleSend = async () => {
@@ -370,7 +372,7 @@ export default function CoachManagement() {
       toast({ title: "No link available", description: "This invitation has no token. Cancel it and send a new one.", variant: "destructive" });
       return;
     }
-    const url = `${window.location.origin}/signup?coach_token=${inv.token}`;
+    const url = `${publicOrigin()}/signup?coach_token=${inv.token}`;
     try {
       await navigator.clipboard.writeText(url);
       toast({ title: "Invitation link copied", description: "Send this to the practitioner if the email did not arrive." });

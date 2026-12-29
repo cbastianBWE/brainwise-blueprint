@@ -1,3 +1,4 @@
+import { saveFile, savePdf } from "@/lib/platform";
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { opsSupabase } from "@/integrations/supabase/operations-types";
@@ -436,12 +437,7 @@ function downloadCsv(name: string, cols: Col[], rows: any[]) {
   const header = cols.map((c) => esc(c.label)).join(",");
   const body = rows.map((r) => cols.map((c) => esc(csvValue(r, c))).join(",")).join("\n");
   const blob = new Blob([header + "\n" + body], { type: "text/csv;charset=utf-8;" });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = `${name}.csv`;
-  a.click();
-  URL.revokeObjectURL(url);
+  void saveFile(blob, `${name}.csv`);
 }
 
 async function downloadPdf(name: string, title: string, cols: Col[], rows: any[]) {
@@ -489,7 +485,7 @@ async function downloadPdf(name: string, title: string, cols: Col[], rows: any[]
     });
     y += rowH;
   }
-  doc.save(`${name}.pdf`);
+  await savePdf(doc, `${name}.pdf`);
 }
 
 function aggregate(rows: any[], report: ReportDef): any[] {

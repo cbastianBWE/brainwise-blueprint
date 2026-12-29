@@ -12,6 +12,7 @@ import { Textarea } from "@/components/ui/textarea";
 import {
   MediaRecorderPane,
   DictateButton,
+  recordingExtension,
 } from "@/components/coaching/MultimodalField";
 import { CoachingRecordingPlayer } from "@/components/coaching/CoachingViews";
 
@@ -84,7 +85,7 @@ async function uploadFor(responseId: string, questionKey: string, kind: "audio" 
   const file =
     blob instanceof File
       ? blob
-      : new File([blob], `answer-${Date.now()}.webm`, {
+      : new File([blob], `answer-${Date.now()}.${recordingExtension(blob)}`, {
           type: blob.type || (kind === "audio" ? "audio/webm" : "video/webm"),
         });
   await new Promise<void>((resolve, reject) => {

@@ -1,3 +1,4 @@
+import { goToCheckout, purchasesEnabled } from "@/lib/platform";
 import { useNavigate } from "react-router-dom";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -35,10 +36,11 @@ export default function LimitReached({
       toast.error("Couldn't start checkout. Please try again.");
       return;
     }
-    window.location.href = data.url as string;
+    goToCheckout(data.url as string);
   };
 
-  const chatPackButton = canBuyChatPack ? (
+  const canPurchase = purchasesEnabled();
+  const chatPackButton = canPurchase && canBuyChatPack ? (
     <div className="flex flex-col items-center gap-1">
       <Button onClick={buyChatPack} variant="secondary" className="gap-2">
         Buy 50 messages{chatPackPrice ? ` — $${chatPackPrice}` : ""}
@@ -58,13 +60,17 @@ export default function LimitReached({
             <h3 className="text-lg font-semibold text-foreground">
               You're out of AI chat messages
             </h3>
-            <p className="text-sm text-muted-foreground mt-1">
-              Subscribe to Premium for {premiumLimit} AI coaching messages every month.
-            </p>
+            {canPurchase && (
+              <p className="text-sm text-muted-foreground mt-1">
+                Subscribe to Premium for {premiumLimit} AI coaching messages every month.
+              </p>
+            )}
           </div>
-          <Button onClick={() => navigate("/pricing")} className="gap-2">
-            Upgrade to Premium
-          </Button>
+          {canPurchase && (
+            <Button onClick={() => navigate("/pricing")} className="gap-2">
+              Upgrade to Premium
+            </Button>
+          )}
           {chatPackButton}
           <button
             onClick={() => navigate("/settings")}
@@ -99,7 +105,7 @@ export default function LimitReached({
             limit resets on {resetStr}.
           </p>
         </div>
-        {tier === "base" && (
+        {canPurchase && tier === "base" && (
           <Button onClick={() => navigate("/pricing")} className="gap-2">
             Upgrade to Premium for {premiumLimit} Messages/Month
           </Button>

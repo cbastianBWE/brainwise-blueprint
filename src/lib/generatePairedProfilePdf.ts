@@ -1,3 +1,4 @@
+import { savePdf } from "@/lib/platform";
 import jsPDF from "jspdf";
 import {
   PAGE_W,
@@ -1211,6 +1212,6 @@ export async function generatePairedProfilePdf(
   stampPageNumbers(doc);
 
   const today = new Date().toISOString().slice(0, 10);
-  doc.save(`BrainWise-Paired-${data.mode}-${today}.pdf`);
+  await savePdf(doc, `BrainWise-Paired-${data.mode}-${today}.pdf`);
   void GRAY; // silence unused
 }

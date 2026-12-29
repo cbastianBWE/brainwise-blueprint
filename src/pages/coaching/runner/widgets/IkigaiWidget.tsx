@@ -1,3 +1,4 @@
+import { toastCoachingRunsUsed } from "@/lib/platform";
 import { useState } from "react";
 import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
@@ -65,10 +66,7 @@ export function IkigaiWidget({
       if (error) {
         const status = (error as any).context?.status;
         if (status === 402) {
-          toast.error("You've used your coaching runs.", {
-            description: "Upgrade for more.",
-            action: { label: "Upgrade", onClick: () => (window.location.href = "/pricing") },
-          });
+          toastCoachingRunsUsed();
         } else if (status === 403) {
           toast.error("Access denied for this activity.");
         } else {

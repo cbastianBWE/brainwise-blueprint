@@ -564,7 +564,7 @@ export default function AiChat() {
   }
 
   return (
-    <div className="flex h-[calc(100vh-4rem)]">
+    <div className="app-full-height flex h-[calc(100vh-4rem)]">
       {/* ── Left sidebar: peer selector (corporate users only) ─────────────── */}
       {isCorp && (
         <div className="w-72 shrink-0 border-r border-border flex flex-col bg-background">

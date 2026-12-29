@@ -1,3 +1,4 @@
+import { purchasesEnabled } from "@/lib/platform";
 import { useRef } from "react";
 import { Navigate, useLocation } from "react-router-dom";
 import { toast } from "sonner";
@@ -27,6 +28,8 @@ export default function PricingRouter() {
     const target = `/settings/plan${location.search}${location.hash}`;
     return <Navigate to={target} replace />;
   }
+
+  if (!purchasesEnabled()) return <Navigate to="/" replace />;
 
   return <MarketingPricing />;
 }

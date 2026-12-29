@@ -1,3 +1,4 @@
+import { purchasesEnabled } from "@/lib/platform";
 import { useEffect, useState, useCallback, useRef } from "react";
 import { useAiUsage } from "@/hooks/useAiUsage";
 import { useNavigate } from "react-router-dom";
@@ -779,7 +780,7 @@ export default function PrivacySettings() {
                 {usage.credit_balance} one-time message{usage.credit_balance === 1 ? "" : "s"} remaining
               </p>
             )}
-            {usage.subscription_active !== false && userTier === "base" && (
+            {purchasesEnabled() && usage.subscription_active !== false && userTier === "base" && (
               <Button variant="outline" size="sm" onClick={() => navigate("/pricing")}>
                 Upgrade to Premium for more messages
               </Button>

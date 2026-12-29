@@ -1,3 +1,4 @@
+import { goToCheckout } from "@/lib/platform";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
@@ -46,7 +47,7 @@ export default function Pricing() {
         body: { price_id: fallback.priceId, mode: "subscription" },
       });
       if (error) throw error;
-      if (data?.url) window.location.href = data.url;
+      if (data?.url) goToCheckout(data.url);
     } catch {
       toast.error("Failed to start checkout. Please try again.");
     } finally {
@@ -82,7 +83,7 @@ export default function Pricing() {
         },
       });
       if (error) throw error;
-      if (data?.url) window.location.href = data.url;
+      if (data?.url) goToCheckout(data.url);
     } catch {
       toast.error("Failed to start checkout. Please try again.");
     } finally {

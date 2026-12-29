@@ -1,3 +1,4 @@
+import { isNativeApp } from "@/lib/platform";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import ReactMarkdown from "react-markdown";
@@ -443,7 +444,7 @@ function DirectoryForm({
                 </span>
               </Button>
             </label>
-            {hasLinkedIn === false ? (
+            {hasLinkedIn === false ? !isNativeApp() && (
               <Button variant="outline" size="sm" onClick={connectLinkedIn}>
                 <Linkedin className="h-4 w-4 mr-2" /> Connect LinkedIn
               </Button>

@@ -1,3 +1,5 @@
+import { goToCheckout, purchasesEnabled, toastCoachingRunsUsed } from "@/lib/platform";
+import NotIncludedNotice from "@/components/NotIncludedNotice";
 import { useCallback, useEffect, useMemo, useState, createContext, useContext } from "react";
 import CoachingShareControl from "@/components/coaching/CoachingShareControl";
 import { CoachingVisibilityLine } from "@/components/coaching/CoachingSessionNote";
@@ -47,7 +49,7 @@ async function startProductCheckout(productTier: string): Promise<void> {
     toast.error("Couldn't start checkout. Please try again.");
     return;
   }
-  window.location.href = data.url as string;
+  goToCheckout(data.url as string);
 }
 
 // activity_tier ('foundational'|'typical'|'advanced') -> product tier key
@@ -216,6 +218,13 @@ function BriefingDialog({
     }
   } else if (access.reason === "ptp_required") {
     footer = <Button onClick={() => go("/assessment")}>Take the PTP first</Button>;
+  } else if (access.reason === "entitlement_required" && !purchasesEnabled()) {
+    footer = <Button variant="outline" onClick={() => go("/assessment")}>Take the PTP</Button>;
+  } else if (
+    !purchasesEnabled() &&
+    (access.reason === "upgrade_required" || access.reason === "subscription_required")
+  ) {
+    footer = <NotIncludedNotice />;
   } else if (access.reason === "upgrade_required" && canBuyProducts && coachingProductTier(access.activity_tier)) {
     const productTier = coachingProductTier(access.activity_tier)!;
     const price = priceForTier(access.activity_tier);
@@ -362,6 +371,14 @@ function CoachingActivityCard({
         Take the PTP first
       </Button>
     );
+  } else if (reason === "entitlement_required" && !purchasesEnabled()) {
+    action = (
+      <Button size="sm" variant="outline" onClick={onOpenBriefing}>
+        Take the PTP
+      </Button>
+    );
+  } else if (!purchasesEnabled() && (reason === "upgrade_required" || reason === "subscription_required")) {
+    action = <NotIncludedNotice />;
   } else if (reason === "upgrade_required" && canBuyProducts && coachingProductTier(access.activity_tier)) {
     const productTier = coachingProductTier(access.activity_tier)!;
     const price = priceForTier(access.activity_tier);
@@ -1594,10 +1611,7 @@ function ReviewActionPlanDialog({
       if (error) {
         const status = (error as any).context?.status;
         if (status === 402) {
-          toast.error("You've used your coaching runs.", {
-            description: "Upgrade for more.",
-            action: { label: "Upgrade", onClick: () => (window.location.href = "/pricing") },
-          });
+          toastCoachingRunsUsed();
         } else {
           toast.error("Something went wrong. Please try again.");
         }
@@ -1632,10 +1646,7 @@ function ReviewActionPlanDialog({
     if (error) {
       const status = (error as any).context?.status;
       if (status === 402) {
-        toast.error("You've used your coaching runs.", {
-          description: "Upgrade for more.",
-          action: { label: "Upgrade", onClick: () => (window.location.href = "/pricing") },
-        });
+        toastCoachingRunsUsed();
       } else {
         toast.error("Something went wrong. Please try again.");
       }

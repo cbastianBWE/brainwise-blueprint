@@ -1,3 +1,4 @@
+import { toastCoachingRunsUsed } from "@/lib/platform";
 import { useState } from "react";
 import { Loader2, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
@@ -76,7 +77,7 @@ export function InnerTeamWidget({
       if (error) {
         const status = (error as any).context?.status;
         if (status === 402) {
-          toast.error("You've used your coaching runs.", { description: "Upgrade for more.", action: { label: "Upgrade", onClick: () => (window.location.href = "/pricing") } });
+          toastCoachingRunsUsed();
         } else if (status === 403) { toast.error("Access denied for this activity."); }
         else { toast.error("Couldn't sketch your team. Please answer a question or two first, then try again."); }
         return;

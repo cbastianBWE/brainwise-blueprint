@@ -1,3 +1,4 @@
+import { isNativeApp } from "@/lib/platform";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 type SR = any;
@@ -25,6 +26,7 @@ export function useVoiceDictation(opts: {
   useEffect(() => {
     const SpeechRecognition =
       (typeof window !== "undefined" &&
+        !isNativeApp() &&
         ((window as any).SpeechRecognition ||
           (window as any).webkitSpeechRecognition)) ||
       null;
@@ -35,11 +37,16 @@ export function useVoiceDictation(opts: {
     setError(null);
     const SpeechRecognition =
       (typeof window !== "undefined" &&
+        !isNativeApp() &&
         ((window as any).SpeechRecognition ||
           (window as any).webkitSpeechRecognition)) ||
       null;
     if (!SpeechRecognition) {
-      setError("Voice dictation not supported in this browser.");
+      setError(
+        isNativeApp()
+          ? "Tap the microphone on your keyboard to dictate."
+          : "Voice dictation not supported in this browser.",
+      );
       return;
     }
     if (recognitionRef.current) {

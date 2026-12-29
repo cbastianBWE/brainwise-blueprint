@@ -1,3 +1,4 @@
+import { savePdf } from "@/lib/platform";
 import jsPDF from "jspdf";
 
 // ============================================================
@@ -1080,5 +1081,5 @@ export function generateNAIDashboardPdf(data: NAIDashboardPdfData): void {
   }
 
   addFooter();
-  pdf.save(`BrainWise-NAI-CompanyDashboard-${dateStr}.pdf`);
+  void savePdf(pdf, `BrainWise-NAI-CompanyDashboard-${dateStr}.pdf`);
 }

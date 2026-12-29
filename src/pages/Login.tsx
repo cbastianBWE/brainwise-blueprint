@@ -1,3 +1,4 @@
+import { isNativeApp, publicOrigin } from "@/lib/platform";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
@@ -135,7 +136,7 @@ const Login = () => {
     const { error } = await supabase.auth.resend({
       type: 'signup',
       email: unconfirmedEmail,
-      options: { emailRedirectTo: window.location.origin },
+      options: { emailRedirectTo: publicOrigin() },
     });
     setResending(false);
     if (error) {
@@ -241,10 +242,12 @@ const Login = () => {
                 <Link to="/forgot-password" className="text-sm text-primary underline block">
                   Forgot your password?
                 </Link>
-                <p className="text-sm text-muted-foreground">
-                  Don't have an account?{" "}
-                  <Link to="/signup" className="text-primary underline">Sign up</Link>
-                </p>
+                {!isNativeApp() && (
+                  <p className="text-sm text-muted-foreground">
+                    Don't have an account?{" "}
+                    <Link to="/signup" className="text-primary underline">Sign up</Link>
+                  </p>
+                )}
               </div>
             </>
           )}

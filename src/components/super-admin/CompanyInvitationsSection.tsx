@@ -1,3 +1,4 @@
+import { publicOrigin, saveFile } from "@/lib/platform";
 import { useState, useEffect, useCallback, useRef } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
@@ -121,7 +122,7 @@ export default function CompanyInvitationsSection({ orgId }: { orgId: string }) 
       toast({ title: "No link available", description: "This invitation has no code. Revoke it and send a new one.", variant: "destructive" });
       return;
     }
-    const url = `${window.location.origin}/signup?invite=${encodeURIComponent(row.code)}`;
+    const url = `${publicOrigin()}/signup?invite=${encodeURIComponent(row.code)}`;
     try {
       await navigator.clipboard.writeText(url);
       toast({ title: "Invitation link copied", description: "Send this to the invitee if the email did not arrive." });
@@ -515,14 +516,7 @@ function BulkInviteCard({
     ].join("\n");
 
     const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = "brainwise-invite-template.csv";
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    URL.revokeObjectURL(url);
+    void saveFile(blob, "brainwise-invite-template.csv");
   };
 
   const reset = () => {
@@ -664,14 +658,7 @@ function BulkInviteCard({
       csvLines.push(fields.join(","));
     }
     const blob = new Blob([csvLines.join("\n")], { type: "text/csv;charset=utf-8" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = "failed-invitations.csv";
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    URL.revokeObjectURL(url);
+    void saveFile(blob, "failed-invitations.csv");
   };
 
   const emailSentCount = bulkResults.filter((r) => r.success && r.email_sent).length;

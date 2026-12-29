@@ -1,3 +1,4 @@
+import { purchasesEnabled } from "@/lib/platform";
 import { useNavigate } from "react-router-dom";
 import {
   Dialog,
@@ -31,6 +32,22 @@ export default function PaidEnrollmentNudgeModal({
     onOpenChange(false);
     navigate("/certification");
   };
+
+  if (!purchasesEnabled()) {
+    return (
+      <Dialog open={open} onOpenChange={onOpenChange}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>{entityName ?? "Not included"}</DialogTitle>
+            <DialogDescription>This isn't included in your account yet.</DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => onOpenChange(false)}>Close</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    );
+  }
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>

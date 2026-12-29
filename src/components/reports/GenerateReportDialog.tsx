@@ -1,3 +1,5 @@
+import { PAID_ORDERS_NOTE, goToCheckout, purchasesEnabled } from "@/lib/platform";
+import { useAccountRole } from "@/lib/accountRoles";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
@@ -83,6 +85,7 @@ function mapErrorToToast(raw: string | null): string {
 }
 
 export default function GenerateReportDialog({ open, onOpenChange, allowedModes, onGenerated, isSuperAdmin }: Props) {
+  const { isCorp } = useAccountRole();
   const navigate = useNavigate();
   const [kind, setKind] = useState<"team" | "paired">("team");
   const [mode, setMode] = useState<Mode>(allowedModes[0] ?? "work");
@@ -259,12 +262,18 @@ export default function GenerateReportDialog({ open, onOpenChange, allowedModes,
     payer === "coach" ||
     (payer === "client" && !!clientUserId && (kind === "paired" || (!!teamCandidates && !candidatesError)));
 
-  const canGenerate = !submitting && subjectCountOk && payerOk;
 
   const priceLabel = kind === "team" ? TEAM_PRICE_LABEL : PAIRED_PRICE_LABEL;
 
   const creditsForKind = poolBalances[kind] ?? 0;
   const canUseCredit = !isSuperAdmin && payer === "coach" && creditsForKind > 0;
+
+  // In the app a report must cost nothing: a free credit, or an administrator whose
+  // organization may cover it. Decided before the order row is created.
+  const blockedInApp =
+    !purchasesEnabled() && !isSuperAdmin && !isCorp && !(canUseCredit && useCredit);
+
+  const canGenerate = !submitting && subjectCountOk && payerOk && !blockedInApp;
 
   const filteredTeamCandidates = useMemo(() => {
     if (!teamCandidates) return [];
@@ -378,6 +387,14 @@ export default function GenerateReportDialog({ open, onOpenChange, allowedModes,
         return;
       }
 
+      if (!purchasesEnabled()) {
+        toast.info(`${PAID_ORDERS_NOTE} This order was saved as unpaid.`);
+        onGenerated();
+        onOpenChange(false);
+        setSubmitting(false);
+        return;
+      }
+
       // Paid path — do NOT call release / label RPCs; server applies from the order at generation.
       const orderId = result.order_id!;
       const { data: checkoutData, error: checkoutErr } = await supabase.functions.invoke("create-checkout", {
@@ -396,7 +413,7 @@ export default function GenerateReportDialog({ open, onOpenChange, allowedModes,
       const checkout = checkoutData as { url?: string; payer: "coach" | "client" };
       if (checkout.payer === "coach") {
         if (checkout.url) {
-          window.location.href = checkout.url;
+          goToCheckout(checkout.url);
           return; // leaving the page
         }
         toast.error("Couldn't start checkout. Please try again.");
@@ -607,8 +624,9 @@ export default function GenerateReportDialog({ open, onOpenChange, allowedModes,
                   </p>
                 </div>
               )}
-              <Label>Who pays</Label>
-              <RadioGroup
+              {blockedInApp && <p className="text-sm text-muted-foreground">{PAID_ORDERS_NOTE}</p>}
+              {purchasesEnabled() && <Label>Who pays</Label>}
+              {purchasesEnabled() && <RadioGroup
                 value={payer}
                 onValueChange={(v) => {
                   setPayer(v as "coach" | "client");
@@ -626,7 +644,7 @@ export default function GenerateReportDialog({ open, onOpenChange, allowedModes,
                   <RadioGroupItem id="payer-client" value="client" />
                   <Label htmlFor="payer-client" className="font-normal cursor-pointer">Send a payment link to a participant</Label>
                 </div>
-              </RadioGroup>
+              </RadioGroup>}
 
               {payer === "client" && (
                 <div className="space-y-2 pl-2">

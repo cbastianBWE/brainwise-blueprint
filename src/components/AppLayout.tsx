@@ -1,3 +1,4 @@
+import { purchasesEnabled } from "@/lib/platform";
 import { useState, useEffect } from "react";
 import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
 import { AppSidebar } from "@/components/AppSidebar";
@@ -64,6 +65,7 @@ export default function AppLayout() {
   })();
 
   const showBanner =
+    purchasesEnabled() &&
     !dismissed &&
     couponData?.stripe_coupon_id &&
     couponData?.coupon_expires_at &&
@@ -81,7 +83,7 @@ export default function AppLayout() {
     <SidebarProvider>
       <div className="min-h-screen flex w-full">
         <AppSidebar />
-        <div className="flex-1 flex flex-col">
+        <div className="app-column flex-1 flex flex-col">
           <header
             className="flex items-center px-4 gap-3"
             style={{
@@ -141,7 +143,7 @@ export default function AppLayout() {
               <NotificationBell />
             </div>
           </header>
-          <main className="flex-1 overflow-auto p-6">
+          <main className="app-main flex-1 overflow-auto p-6">
             <CoachDisclosureGate>
               {showBanner && (
                 <div className="relative flex items-center justify-between gap-4 rounded-lg border border-primary bg-primary/10 p-4 mb-6">

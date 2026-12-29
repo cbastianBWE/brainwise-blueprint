@@ -1,3 +1,4 @@
+import { goToCheckout, savePdf } from "@/lib/platform";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
@@ -114,7 +115,7 @@ export default function BillingSettings() {
     try {
       const { data, error } = await supabase.functions.invoke("customer-portal");
       if (error) throw error;
-      if (data?.url) window.location.href = data.url;
+      if (data?.url) goToCheckout(data.url);
     } catch {
       toast.error("Could not open billing portal. Please try again.");
     } finally {
@@ -159,7 +160,7 @@ export default function BillingSettings() {
     doc.setFontSize(8);
     doc.setTextColor(128);
     doc.text("Confidential — BrainWise Enterprises", 14, 288);
-    doc.save(`BrainWise-Purchases-${format(new Date(), "yyyy-MM-dd")}.pdf`);
+    void savePdf(doc, `BrainWise-Purchases-${format(new Date(), "yyyy-MM-dd")}.pdf`);
   };
 
   const endDate = subscription?.subscription_end

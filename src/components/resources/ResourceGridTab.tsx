@@ -1,3 +1,4 @@
+import { openExternal } from "@/lib/platform";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
@@ -187,7 +188,7 @@ export default function ResourceGridTab({ tab, emptyStateText, showAllAtRoot = f
         });
         return;
       }
-      window.open(data.signed_url, "_blank", "noopener,noreferrer");
+      openExternal(data.signed_url);
     } catch (err) {
       toast({
         title: "Could not download",
@@ -221,7 +222,7 @@ export default function ResourceGridTab({ tab, emptyStateText, showAllAtRoot = f
       }
     } else if (resource.url_kind === "external_link" && resource.url_or_content) {
       if (isSafeHttpUrl(resource.url_or_content)) {
-        window.open(resource.url_or_content, "_blank", "noopener,noreferrer");
+        openExternal(resource.url_or_content);
       } else {
         toast({
           title: "Can't open link",

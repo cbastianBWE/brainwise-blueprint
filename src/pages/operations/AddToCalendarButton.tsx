@@ -1,3 +1,4 @@
+import { openExternal, saveFile } from "@/lib/platform";
 import { useState } from "react";
 import { toast } from "sonner";
 import { CalendarPlus } from "lucide-react";
@@ -101,7 +102,7 @@ export default function AddToCalendarButton({ activityId }: { activityId: string
         if (description) params.set("details", description);
         if (location) params.set("location", location);
         const url = `https://calendar.google.com/calendar/render?${params.toString()}`;
-        window.open(url, "_blank", "noopener,noreferrer");
+        openExternal(url);
       } else if (fmt === "outlook_web") {
         const params = new URLSearchParams();
         params.set("path", "/calendar/action/compose");
@@ -112,7 +113,7 @@ export default function AddToCalendarButton({ activityId }: { activityId: string
         params.set("startdt", start.toISOString());
         params.set("enddt", end.toISOString());
         const url = `https://outlook.live.com/calendar/0/deeplink/compose?${params.toString()}`;
-        window.open(url, "_blank", "noopener,noreferrer");
+        openExternal(url);
       } else {
         const lines = [
           "BEGIN:VCALENDAR",
@@ -132,14 +133,7 @@ export default function AddToCalendarButton({ activityId }: { activityId: string
         lines.push("END:VEVENT", "END:VCALENDAR");
         const ics = lines.join("\r\n");
         const blob = new Blob([ics], { type: "text/calendar;charset=utf-8" });
-        const url = URL.createObjectURL(blob);
-        const a2 = document.createElement("a");
-        a2.href = url;
-        a2.download = `meeting-${activityId}.ics`;
-        document.body.appendChild(a2);
-        a2.click();
-        document.body.removeChild(a2);
-        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        await saveFile(blob, `meeting-${activityId}.ics`);
       }
       recordUsage(fmt);
     } finally {

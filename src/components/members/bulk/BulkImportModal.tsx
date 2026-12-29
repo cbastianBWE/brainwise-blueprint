@@ -1,3 +1,4 @@
+import { isNativeApp, saveFile } from "@/lib/platform";
 import { useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import * as XLSX from "xlsx";
@@ -72,7 +73,8 @@ export default function BulkImportModal({ open, onOpenChange }: BulkImportModalP
       ]);
     }
     XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(refRows), "Reference");
-    XLSX.writeFile(wb, "learning-admin-import-template.xlsx");
+    if (isNativeApp()) void saveFile(new Blob([XLSX.write(wb, { type: "array", bookType: "xlsx" })]), "learning-admin-import-template.xlsx");
+    else XLSX.writeFile(wb, "learning-admin-import-template.xlsx");
   };
 
   const handleFileSelected = async (e: React.ChangeEvent<HTMLInputElement>) => {

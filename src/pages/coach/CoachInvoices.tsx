@@ -1,3 +1,4 @@
+import { savePdf } from "@/lib/platform";
 import { useEffect, useState, useMemo } from "react";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
@@ -258,7 +259,7 @@ export default function CoachInvoices() {
     doc.setTextColor(128);
     doc.text("Confidential — BrainWise Enterprises", 14, 288);
 
-    doc.save(`BrainWise-Invoices-${format(new Date(), "yyyy-MM-dd")}.pdf`);
+    void savePdf(doc, `BrainWise-Invoices-${format(new Date(), "yyyy-MM-dd")}.pdf`);
   }
 
   function exportSinglePdf(tx: Transaction) {
@@ -309,7 +310,7 @@ export default function CoachInvoices() {
     doc.setTextColor(128);
     doc.text("Confidential — BrainWise Enterprises", 14, 288);
 
-    doc.save(`BrainWise-Receipt-${idShort.replace("#", "")}-${format(new Date(), "yyyy-MM-dd")}.pdf`);
+    void savePdf(doc, `BrainWise-Receipt-${idShort.replace("#", "")}-${format(new Date(), "yyyy-MM-dd")}.pdf`);
   }
 
   const statusBadge = (status: Transaction["status"]) => {

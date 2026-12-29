@@ -1,3 +1,4 @@
+import { savePdf } from "@/lib/platform";
 import jsPDF from "jspdf";
 import type { PdfSections } from "@/components/results/ExportPdfModal";
 import { PTP_DIMENSION_COLORS } from "@/lib/ptpDimensionColors";
@@ -1294,5 +1295,5 @@ export async function generateResultsPdf(data: PdfData, sections: PdfSections, o
   if (options?.returnBlob) {
     return doc.output("blob");
   }
-  doc.save(`BrainWise-${data.instrumentShortName}${contextSuffix}-${lastName}-${dateStr}.pdf`);
+  await savePdf(doc, `BrainWise-${data.instrumentShortName}${contextSuffix}-${lastName}-${dateStr}.pdf`);
 }

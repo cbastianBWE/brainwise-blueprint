@@ -1,3 +1,4 @@
+import { savePdf } from "@/lib/platform";
 import jsPDF from "jspdf";
 import { format } from "date-fns";
 
@@ -870,7 +871,7 @@ export function generateAirsaPdf(
   const coachSuffix = data.isCoachView ? "-Coach" : "";
   const selfOnlySuffix = data.isSelfOnly ? "-SelfOnly" : "";
   if (options?.returnBlob) return doc.output("blob");
-  doc.save(`BrainWise-AIRSA${coachSuffix}${selfOnlySuffix}-${lastName}-${dateStr}.pdf`);
+  void savePdf(doc, `BrainWise-AIRSA${coachSuffix}${selfOnlySuffix}-${lastName}-${dateStr}.pdf`);
 }
 
 // ─────────────────────────────────────────────────────────────────────────

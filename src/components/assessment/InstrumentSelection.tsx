@@ -1,3 +1,5 @@
+import { goToCheckout, purchasesEnabled } from "@/lib/platform";
+import NotIncludedNotice from "@/components/NotIncludedNotice";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { useNavigate } from "react-router-dom";
@@ -386,7 +388,7 @@ export default function InstrumentSelection({ onSelect }: Props) {
       toast.error("Could not start checkout. Please try again or contact support.");
       return;
     }
-    window.location.href = data.url;
+    goToCheckout(data.url);
   };
 
   const handleSubscribe = async (priceId: string) => {
@@ -398,7 +400,7 @@ export default function InstrumentSelection({ onSelect }: Props) {
       },
     });
     setSelfPayDialogLoading(false);
-    if (data?.url) window.location.href = data.url;
+    if (data?.url) goToCheckout(data.url);
   };
 
   if (loading) {
@@ -687,6 +689,8 @@ export default function InstrumentSelection({ onSelect }: Props) {
                     </Button>
                   );
                 }
+              } else if (!purchasesEnabled()) {
+                buttonContent = <NotIncludedNotice />;
               } else {
                 buttonContent = (
                   <Button variant="outline" className="w-full" onClick={() => navigate("/pricing")}>
@@ -779,10 +783,17 @@ export default function InstrumentSelection({ onSelect }: Props) {
           <DialogHeader>
             <DialogTitle>Your Practitioner Has Invited You</DialogTitle>
             <DialogDescription>
-              Your practitioner has ordered {selfPayCoachInstrumentIds.size} assessment{selfPayCoachInstrumentIds.size !== 1 ? "s" : ""} for you.
-              Choose how you'd like to access them.
+              {purchasesEnabled() ? (
+                <>
+                  Your practitioner has ordered {selfPayCoachInstrumentIds.size} assessment{selfPayCoachInstrumentIds.size !== 1 ? "s" : ""} for you.
+                  Choose how you'd like to access them.
+                </>
+              ) : (
+                "This assessment isn't ready to start yet. Your practitioner can help."
+              )}
             </DialogDescription>
           </DialogHeader>
+          {purchasesEnabled() && (
           <div className="space-y-4 mt-2">
             {!hasPremiumInvitedInstrument() && (
               <Card>
@@ -865,6 +876,7 @@ export default function InstrumentSelection({ onSelect }: Props) {
               </CardContent>
             </Card>
           </div>
+          )}
         </DialogContent>
       </Dialog>
     </div>

@@ -1,3 +1,4 @@
+import { openExternal } from "@/lib/platform";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { opsSupabase } from "@/integrations/supabase/operations-types";
@@ -162,7 +163,7 @@ export default function ReceiptViewerDialog({ open, onOpenChange, receiptPath, o
               <Button
                 type="button"
                 variant="outline"
-                onClick={() => window.open(signedUrl, "_blank", "noopener,noreferrer")}
+                onClick={() => openExternal(signedUrl)}
               >
                 <ExternalLink className="h-4 w-4 mr-2" /> Open in new tab
               </Button>

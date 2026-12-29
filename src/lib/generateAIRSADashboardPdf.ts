@@ -1,3 +1,4 @@
+import { savePdf } from "@/lib/platform";
 import jsPDF from "jspdf";
 
 // jsPDF helvetica uses WinAnsiEncoding — no U+25B2 ▲ / U+25C6 ◆ / U+2605 ★.
@@ -1327,5 +1328,5 @@ export function generateAIRSADashboardPdf(data: AIRSADashboardPdfData): void {
   }
 
   addFooter();
-  doc.save(`BrainWise-AIRSA-CompanyDashboard-${dateStr}.pdf`);
+  void savePdf(doc, `BrainWise-AIRSA-CompanyDashboard-${dateStr}.pdf`);
 }

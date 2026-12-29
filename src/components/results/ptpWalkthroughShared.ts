@@ -1,3 +1,4 @@
+import { purchasesEnabled } from "@/lib/platform";
 import { supabase } from "@/integrations/supabase/client";
 
 export interface WalkthroughStepMeta {
@@ -185,7 +186,9 @@ export function walkthroughErrorCopy(e: WalkthroughError): string {
     return "This isn't available on your report right now. Your practitioner will go through it with you.";
   }
   if (e.status === 402) {
-    return "You have no AI messages remaining. Your practitioner can help, or you can upgrade for more.";
+    return purchasesEnabled()
+      ? "You have no AI messages remaining. Your practitioner can help, or you can upgrade for more."
+      : "You have no AI messages remaining. Your practitioner can help.";
   }
   if (e.status === 403) return "You do not have access to this report.";
   if (e.status === 404) return "We couldn't find this report.";

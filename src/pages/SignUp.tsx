@@ -1,3 +1,4 @@
+import { publicOrigin } from "@/lib/platform";
 import { useState, useEffect } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
@@ -134,7 +135,7 @@ const SignUp = () => {
           tos_version: TOS_VERSION,
           privacy_version: PRIVACY_VERSION,
         },
-        emailRedirectTo: window.location.origin,
+        emailRedirectTo: publicOrigin(),
       },
     });
 
@@ -160,7 +161,7 @@ const SignUp = () => {
     const { error } = await supabase.auth.resend({
       type: 'signup',
       email: email.trim(),
-      options: { emailRedirectTo: window.location.origin },
+      options: { emailRedirectTo: publicOrigin() },
     });
     setResending(false);
     if (error) {

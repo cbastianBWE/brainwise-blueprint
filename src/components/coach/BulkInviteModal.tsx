@@ -1,3 +1,4 @@
+import { PAID_ORDERS_NOTE, goToCheckout, isNativeApp, purchasesEnabled, saveFile } from "@/lib/platform";
 import { useState, useRef, useMemo } from "react";
 import * as XLSX from "xlsx";
 import { toast } from "sonner";
@@ -232,13 +233,19 @@ export default function BulkInviteModal({
     const ws = XLSX.utils.json_to_sheet(data);
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, "Invalid");
-    XLSX.writeFile(wb, "bulk-invite-invalid-rows.csv");
+    if (isNativeApp()) void saveFile(new Blob([XLSX.write(wb, { type: "array", bookType: "csv" })]), "bulk-invite-invalid-rows.csv");
+    else XLSX.writeFile(wb, "bulk-invite-invalid-rows.csv");
   };
 
   const handleSend = async () => {
     const ptpNeeded = rows.some(r => r.instrument_short_id === "PTP");
     if (ptpNeeded && !preferredContext) {
       toast.error("Choose a PTP variant before sending.");
+      return;
+    }
+    // A CSV can still carry coach-paid rows. Stop before any of the batch is created.
+    if (!purchasesEnabled() && validCoachPaid.length > 0) {
+      toast.info(`${PAID_ORDERS_NOTE} Set those rows to self-pay to send them.`);
       return;
     }
     setStage("dispatching");
@@ -285,7 +292,7 @@ export default function BulkInviteModal({
           setSubmitting(false);
           return;
         }
-        window.location.href = checkoutData.url;
+        goToCheckout(checkoutData.url);
         return;
       }
 
@@ -372,7 +379,9 @@ export default function BulkInviteModal({
                 <div className="text-sm text-muted-foreground">{rows.length} / {MAX_ROWS}</div>
                 <div className="flex flex-wrap gap-2">
                   <Button size="sm" variant="outline" onClick={() => setAllPayment("self_pay")}>Set all to self-pay</Button>
-                  <Button size="sm" variant="outline" onClick={() => setAllPayment("coach_paid")}>Set all to practitioner-paid</Button>
+                  {purchasesEnabled() && (
+                    <Button size="sm" variant="outline" onClick={() => setAllPayment("coach_paid")}>Set all to practitioner-paid</Button>
+                  )}
                   <input
                     ref={fileInputRef}
                     type="file"
@@ -470,7 +479,7 @@ export default function BulkInviteModal({
                                 </SelectTrigger>
                                 <SelectContent>
                                   <SelectItem value="self_pay">Self-pay</SelectItem>
-                                  <SelectItem value="coach_paid">Coach-paid</SelectItem>
+                                  {purchasesEnabled() && <SelectItem value="coach_paid">Coach-paid</SelectItem>}
                                 </SelectContent>
                               </Select>
                             </TableCell>
@@ -550,7 +559,9 @@ The PTP has a work half and a personal half. Your client takes the variant you c
             <div className="space-y-4">
               <div className="rounded-md border bg-muted/30 p-3 text-sm">
                 {validSelfPay.length} self-pay invitations will be sent immediately.{" "}
-                {validCoachPaid.length} coach-paid invitations require payment of ${coachPaidTotal.toFixed(2)}.{" "}
+                {purchasesEnabled()
+                  ? `${validCoachPaid.length} coach-paid invitations require payment of $${coachPaidTotal.toFixed(2)}.`
+                  : validCoachPaid.length > 0 ? PAID_ORDERS_NOTE : ""}{" "}
                 {invalidRows.length} rows have errors and will not be sent.
               </div>
 

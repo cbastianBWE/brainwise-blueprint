@@ -1,3 +1,4 @@
+import { PAID_ORDERS_NOTE, goToCheckout, publicOrigin, purchasesEnabled } from "@/lib/platform";
 import { useEffect, useState } from "react";
 import { Switch } from "@/components/ui/switch";
 import { useNavigate, useSearchParams } from "react-router-dom";
@@ -128,7 +129,7 @@ export default function CoachClients() {
   const [clientsError, setClientsError] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
   const [modalOpen, setModalOpen] = useState(false);
-  const [orderTab, setOrderTab] = useState<"coach-pays" | "client-pays">("coach-pays");
+  const [orderTab, setOrderTab] = useState<"coach-pays" | "client-pays">(purchasesEnabled() ? "coach-pays" : "client-pays");
 
 
   // Form state
@@ -531,7 +532,7 @@ export default function CoachClients() {
     setWalkthroughChoice("default");
     setIsActorDebrief(false);
     setIsFreeGrant(false);
-    setOrderTab("coach-pays");
+    setOrderTab(purchasesEnabled() ? "coach-pays" : "client-pays");
 
   };
 
@@ -556,6 +557,10 @@ export default function CoachClients() {
   };
 
   const handleOrderCoachPays = async () => {
+    if (!purchasesEnabled()) {
+      toast.info(PAID_ORDERS_NOTE);
+      return;
+    }
     if (ptpChoiceNeeded && !preferredContext) {
       toast.error("Choose a PTP variant before sending.");
       return;
@@ -609,7 +614,7 @@ export default function CoachClients() {
         throw new Error(errorMsg);
       }
       if (data?.url) {
-        window.location.href = data.url;
+        goToCheckout(data.url);
       } else {
         console.error("[CoachClients] No URL in response data:", data);
         throw new Error("No checkout URL returned. Response: " + JSON.stringify(data));
@@ -677,7 +682,7 @@ export default function CoachClients() {
         ? `<blockquote style="border-left:4px solid #F5741A;margin:20px 0;padding:12px 16px;background:#ffffff;border-radius:4px;font-style:italic;color:#4B4751;font-family:'Montserrat','Helvetica Neue',Arial,sans-serif;">"${escHtml(note).replace(/\n/g, "<br/>")}"</blockquote>`
         : "";
 
-      const signupUrl = `${window.location.origin}/signup?email=${encodeURIComponent(email)}`;
+      const signupUrl = `${publicOrigin()}/signup?email=${encodeURIComponent(email)}`;
 
       const html = `
 <!DOCTYPE html>
@@ -761,7 +766,7 @@ export default function CoachClients() {
     const coachNoteHtml = note
       ? `<blockquote style="border-left:4px solid #F5741A;margin:20px 0;padding:12px 16px;background:#ffffff;border-radius:4px;font-style:italic;color:#4B4751;font-family:'Montserrat','Helvetica Neue',Arial,sans-serif;">"${escHtml(note).replace(/\n/g, "<br/>")}"</blockquote>`
       : "";
-    const signupUrl = `${window.location.origin}/signup?email=${encodeURIComponent(email)}`;
+    const signupUrl = `${publicOrigin()}/signup?email=${encodeURIComponent(email)}`;
     const html = `
 <!DOCTYPE html>
 <html lang="en">
@@ -898,7 +903,7 @@ export default function CoachClients() {
       ? `<blockquote style="border-left:4px solid #F5741A;margin:20px 0;padding:12px 16px;background:#ffffff;border-radius:4px;font-style:italic;color:#4B4751;font-family:'Montserrat','Helvetica Neue',Arial,sans-serif;">"${escHtml(note).replace(/\n/g, "<br/>")}"</blockquote>`
       : "";
 
-    const signupUrl = `${window.location.origin}/signup?email=${encodeURIComponent(email)}`;
+    const signupUrl = `${publicOrigin()}/signup?email=${encodeURIComponent(email)}`;
 
     const html = `
 <!DOCTYPE html>
@@ -1109,7 +1114,7 @@ export default function CoachClients() {
           {instrumentError && (
             <p className="text-xs text-destructive">Please select at least one instrument.</p>
           )}
-          {!isFreeGrant && selectedInstruments.length > 0 && (
+          {purchasesEnabled() && !isFreeGrant && selectedInstruments.length > 0 && (
             <p className="text-xs text-muted-foreground">
               {selectedInstruments.length} instrument{selectedInstruments.length !== 1 ? "s" : ""} selected
               {" "}— {perAssessmentPrice !== null
@@ -1273,12 +1278,14 @@ The PTP has a work half and a personal half. Your client takes the variant you c
                   Generate shareable link
                 </DropdownMenuItem>
               )}
-              <DropdownMenuItem
-                onClick={() => setSeatLinkModalOpen(true)}
-                disabled={certsLoaded && allowedInstrumentIds.size === 0}
-              >
-                Generate prepaid seat link
-              </DropdownMenuItem>
+              {purchasesEnabled() && (
+                <DropdownMenuItem
+                  onClick={() => setSeatLinkModalOpen(true)}
+                  disabled={certsLoaded && allowedInstrumentIds.size === 0}
+                >
+                  Generate prepaid seat link
+                </DropdownMenuItem>
+              )}
             </DropdownMenuContent>
           </DropdownMenu>
         )}
@@ -1322,10 +1329,16 @@ The PTP has a work half and a personal half. Your client takes the variant you c
               </div>
             ) : (
               <Tabs value={orderTab} onValueChange={(v) => setOrderTab(v as "coach-pays" | "client-pays")} className="mt-2">
-                <TabsList className="grid w-full grid-cols-2">
-                  <TabsTrigger value="coach-pays">I'll Pay for My Client</TabsTrigger>
-                  <TabsTrigger value="client-pays">Client Pays Themselves</TabsTrigger>
-                </TabsList>
+                {purchasesEnabled() ? (
+                  <TabsList className="grid w-full grid-cols-2">
+                    <TabsTrigger value="coach-pays">I'll Pay for My Client</TabsTrigger>
+                    <TabsTrigger value="client-pays">Client Pays Themselves</TabsTrigger>
+                  </TabsList>
+                ) : (
+                  <p className="text-xs text-muted-foreground">
+                    Your client chooses how to pay when they register. {PAID_ORDERS_NOTE}
+                  </p>
+                )}
 
                 {sharedFormFields}
               </Tabs>
@@ -1414,7 +1427,7 @@ The PTP has a work half and a personal half. Your client takes the variant you c
           </CardHeader>
           <CardContent className="space-y-3">
             {seatLinks.map(link => {
-              const url = `${window.location.origin}/signup?bulk=${link.token}`;
+              const url = `${publicOrigin()}/signup?bulk=${link.token}`;
               const remaining = Math.max(link.seats_total - link.seats_claimed, 0);
               const exhausted = link.status === "exhausted" || remaining === 0;
               return (

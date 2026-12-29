@@ -1,3 +1,4 @@
+import { savePdf } from "@/lib/platform";
 import jsPDF from "jspdf";
 import { facetDisplayLabel } from "./pairedSectionTypes";
 import {
@@ -376,7 +377,7 @@ export async function generatePairedOnePagerPdf(
   const fullFile = `${baseName}_paired-snapshot.pdf`;
 
   if (opts.scope === "summary") {
-    doc.save(`${baseName}_paired-snapshot_one-page.pdf`);
+    await savePdf(doc, `${baseName}_paired-snapshot_one-page.pdf`);
     return;
   }
 
@@ -445,7 +446,7 @@ export async function generatePairedOnePagerPdf(
 
     if (preview.length === 0) {
       footer();
-      doc.save(fullFile);
+      await savePdf(doc, fullFile);
       return;
     }
 
@@ -561,5 +562,5 @@ export async function generatePairedOnePagerPdf(
     footer();
   }
 
-  doc.save(fullFile);
+  await savePdf(doc, fullFile);
 }

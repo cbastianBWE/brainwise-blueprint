@@ -1,3 +1,4 @@
+import { purchasesEnabled } from "@/lib/platform";
 import { Link } from "react-router-dom";
 import { useEffect, useState } from "react";
 import SocialLinks from "@/components/marketing/SocialLinks";
@@ -154,7 +155,7 @@ export default function MarketingFooter() {
           <div>
             <div style={columnHeading}>Product</div>
             <Link to="/products" className="bw-footer-link" style={linkStyle}>Platform</Link>
-            <Link to="/pricing" className="bw-footer-link" style={linkStyle}>Pricing</Link>
+            {purchasesEnabled() && <Link to="/pricing" className="bw-footer-link" style={linkStyle}>Pricing</Link>}
           </div>
           <div>
             <div style={columnHeading}>Explore</div>

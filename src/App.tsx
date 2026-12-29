@@ -1,3 +1,6 @@
+import { isNativeApp, purchasesEnabled } from "@/lib/platform";
+import NotIncludedNotice from "@/components/NotIncludedNotice";
+import { StartRoute, WebOnly } from "@/components/native/NativeRoutes";
 import { MutationCache, QueryCache, QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { captureClientError, describeError, wasCaptured } from "@/lib/errorCapture";
 import { BrowserRouter, Navigate, Outlet, Route, Routes } from "react-router-dom";
@@ -244,21 +247,21 @@ const App = () => (
         <AuthProvider>
           <ImpersonationProvider>
             <OrgBrandingInjector />
-            <CookieConsentBanner />
+            {!isNativeApp() && <CookieConsentBanner />}
             <ImpersonationBanner />
             <ImpersonationChrome />
             <Routes>
             {/* Public routes */}
             
-            <Route path="/" element={<Home />} />
+            <Route path="/" element={<StartRoute><Home /></StartRoute>} />
             <Route path="/pay/:token" element={<PublicInvoicePay />} />
             <Route path="/claim/:token" element={<ClaimInvitation />} />
             <Route path="/360/invite" element={<ThreeSixtyInvite />} />
             <Route path="/estimate/:token" element={<PublicEstimateRespond />} />
             <Route path="/verify/cert/:certId" element={<VerifyCertification />} />
             <Route path="/linkedin/callback" element={<LinkedInCallback />} />
-            <Route path="/coming-soon" element={<ComingSoon />} />
-            <Route path="/signup" element={<SignUp />} />
+            <Route path="/coming-soon" element={<WebOnly><ComingSoon /></WebOnly>} />
+            <Route path="/signup" element={<WebOnly to="/login"><SignUp /></WebOnly>} />
             <Route path="/login" element={<Login />} />
             <Route path="/forgot-password" element={<ForgotPassword />} />
             <Route path="/reset-password" element={<ResetPassword />} />
@@ -271,23 +274,23 @@ const App = () => (
             <Route path="/cookies" element={<Cookies />} />
             <Route path="/international-privacy" element={<InternationalCompliance />} />
             <Route path="/services" element={<Navigate to="/for-enterprise" replace />} />
-            <Route path="/our-approach" element={<OurApproach />} />
+            <Route path="/our-approach" element={<WebOnly><OurApproach /></WebOnly>} />
             <Route path="/evolve" element={<Navigate to="/our-approach" replace />} />
-            <Route path="/podcast" element={<Podcast />} />
+            <Route path="/podcast" element={<WebOnly><Podcast /></WebOnly>} />
             <Route path="/contact" element={<Contact />} />
             {/* Newsletter — confirm/unsubscribe MUST precede :slug to avoid being swallowed */}
-            <Route path="/newsletter" element={<Newsletter />} />
-            <Route path="/newsletter/confirm/:token" element={<NewsletterConfirm />} />
-            <Route path="/newsletter/unsubscribe/:token" element={<NewsletterUnsubscribe />} />
-            <Route path="/newsletter/:slug" element={<NewsletterArticle />} />
-            <Route path="/about" element={<About />} />
-            <Route path="/products" element={<Products />} />
-            <Route path="/for-practitioners" element={<ForPractitioners />} />
-            <Route path="/find-a-practitioner" element={<FindAPractitioner />} />
-            <Route path="/find-a-practitioner/:slug" element={<PractitionerProfile />} />
-            <Route path="/for-individuals" element={<ForIndividuals />} />
-            <Route path="/for-enterprise" element={<ForEnterprise />} />
-            <Route path="/certification" element={<Certification />} />
+            <Route path="/newsletter" element={<WebOnly><Newsletter /></WebOnly>} />
+            <Route path="/newsletter/confirm/:token" element={<WebOnly><NewsletterConfirm /></WebOnly>} />
+            <Route path="/newsletter/unsubscribe/:token" element={<WebOnly><NewsletterUnsubscribe /></WebOnly>} />
+            <Route path="/newsletter/:slug" element={<WebOnly><NewsletterArticle /></WebOnly>} />
+            <Route path="/about" element={<WebOnly><About /></WebOnly>} />
+            <Route path="/products" element={<WebOnly><Products /></WebOnly>} />
+            <Route path="/for-practitioners" element={<WebOnly><ForPractitioners /></WebOnly>} />
+            <Route path="/find-a-practitioner" element={<WebOnly><FindAPractitioner /></WebOnly>} />
+            <Route path="/find-a-practitioner/:slug" element={<WebOnly><PractitionerProfile /></WebOnly>} />
+            <Route path="/for-individuals" element={<WebOnly><ForIndividuals /></WebOnly>} />
+            <Route path="/for-enterprise" element={<WebOnly><ForEnterprise /></WebOnly>} />
+            <Route path="/certification" element={<WebOnly><Certification /></WebOnly>} />
             <Route path="/pricing" element={<PricingRouter />} />
             <Route path="/_dev/tile-preview" element={<TilePreview />} />
             <Route path="/dev/couple-widgets" element={<CoupleWidgetPreview />} />
@@ -309,7 +312,7 @@ const App = () => (
             {/* Protected routes with sidebar layout */}
             <Route element={<ProtectedRoute><AppLayout /></ProtectedRoute>}>
               {/* Individual / Corporate Employee */}
-              <Route path="/settings/plan" element={<CorpRedirect toastMessage="Your organization handles billing directly."><Pricing /></CorpRedirect>} />
+              <Route path="/settings/plan" element={<CorpRedirect toastMessage="Your organization handles billing directly.">{purchasesEnabled() ? <Pricing /> : <NotIncludedNotice showBack />}</CorpRedirect>} />
               <Route path="/assessment" element={<SubscriptionGate feature="module:ASSESSMENTS"><Assessment /></SubscriptionGate>} />
               <Route path="/epn-complete/:assignmentId" element={<SubscriptionGate feature="module:ASSESSMENTS"><EpnComplete /></SubscriptionGate>} />
               <Route path="/airsa-manager-complete/:managerAssessmentId" element={<SubscriptionGate feature="module:ASSESSMENTS"><AirsaManagerComplete /></SubscriptionGate>} />
@@ -348,7 +351,7 @@ const App = () => (
               <Route path="/settings/notifications" element={<NotificationSettings />} />
               <Route path="/notifications" element={<NotificationsPage />} />
               <Route path="/settings/sharing-requests" element={<SharingRequests />} />
-              <Route path="/settings/billing" element={<CorpRedirect toastMessage="Your organization handles billing directly."><BillingSettings /></CorpRedirect>} />
+              <Route path="/settings/billing" element={<WebOnly to="/settings"><CorpRedirect toastMessage="Your organization handles billing directly."><BillingSettings /></CorpRedirect></WebOnly>} />
               <Route path="/settings/access-history" element={<AccessHistory />} />
               <Route path="/help" element={<Help />} />
 

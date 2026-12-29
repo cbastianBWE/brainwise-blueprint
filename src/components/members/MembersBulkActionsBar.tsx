@@ -1,3 +1,4 @@
+import { saveFile } from "@/lib/platform";
 import { useState } from "react";
 import * as XLSX from "xlsx";
 import { ChevronDown, X, Loader2 } from "lucide-react";
@@ -107,14 +108,7 @@ export default function MembersBulkActionsBar({
       const ws = XLSX.utils.aoa_to_sheet(aoa);
       const csv = XLSX.utils.sheet_to_csv(ws);
       const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `members-completion-${new Date().toISOString().slice(0, 10)}.csv`;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
+      await saveFile(blob, `members-completion-${new Date().toISOString().slice(0, 10)}.csv`);
       toast({ title: `Exported ${rows.length} rows for ${selectedUserIds.length} users` });
     } catch (err) {
       toast({

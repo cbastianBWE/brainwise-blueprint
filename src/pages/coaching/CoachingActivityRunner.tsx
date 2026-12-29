@@ -1,3 +1,4 @@
+import { goToCheckout, purchasesEnabled, toastCoachingRunsUsed } from "@/lib/platform";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { Loader2, ArrowLeft, ArrowRight, Plus, Trash2, Send, Share2, CheckCircle2, Check, X, Mic, Video as VideoIcon, Square, Upload as UploadIcon, RotateCcw, Lock } from "lucide-react";
@@ -76,7 +77,7 @@ async function startProductCheckout(productTier: string): Promise<void> {
     toast.error("Couldn't start checkout. Please try again.");
     return;
   }
-  window.location.href = data.url as string;
+  goToCheckout(data.url as string);
 }
 
 function coachingProductTier(activityTier: string | null | undefined): string | null {
@@ -513,10 +514,7 @@ export default function CoachingActivityRunner() {
       if (error) {
         const status = (error as any).context?.status;
         if (status === 402) {
-          toast.error("You've used your coaching runs.", {
-            description: "Upgrade for more.",
-            action: { label: "Upgrade", onClick: () => (window.location.href = "/pricing") },
-          });
+          toastCoachingRunsUsed();
         } else if (status === 403) {
           toast.error("Access denied for this activity.");
         } else {
@@ -673,7 +671,7 @@ export default function CoachingActivityRunner() {
               {isPtp
                 ? "Your Personal Threat Profile is needed first"
                 : isUpgrade
-                ? "Upgrade to access this activity"
+                ? purchasesEnabled() ? "Upgrade to access this activity" : "This activity isn't available"
                 : "This activity isn't available"}
             </CardTitle>
           </CardHeader>
@@ -682,14 +680,16 @@ export default function CoachingActivityRunner() {
               {isPtp
                 ? "This coaching activity is built from your Personal Threat Profile. Take the PTP first so we can tailor the reflection to you — it takes about 15 minutes."
                 : isUpgrade
-                ? "This activity is part of a paid tier. Upgrade to unlock it."
+                ? purchasesEnabled()
+                  ? "This activity is part of a paid tier. Upgrade to unlock it."
+                  : "This isn't included in your account yet."
                 : "You don't have access to this activity right now."}
             </p>
             <div className="flex flex-wrap gap-2">
               {isPtp && (
                 <Button onClick={() => navigate("/assessment")}>Take the PTP</Button>
               )}
-              {isUpgrade && (
+              {isUpgrade && purchasesEnabled() && (
                 <Button onClick={() => navigate("/pricing")}>Upgrade</Button>
               )}
               <Button variant="outline" onClick={() => navigate("/coaching")}>
@@ -1034,7 +1034,11 @@ export default function CoachingActivityRunner() {
               <CardTitle className="text-base">Next steps</CardTitle>
             </CardHeader>
             <CardContent className="space-y-3">
-              {repurchase ? (
+              {repurchase && !purchasesEnabled() ? (
+                <p className="text-sm text-muted-foreground">
+                  You've completed this activity. Your finished work above stays saved.
+                </p>
+              ) : repurchase ? (
                 (() => {
                   const productTier = coachingProductTier(repurchase.tier);
                   const price = productTier ? oneTimePrice(productTier) : null;

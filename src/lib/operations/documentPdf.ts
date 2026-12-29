@@ -1,6 +1,7 @@
 // Client-side branded document PDF generator for Operations.
 // One engine, three template variants (standard, corporate, detailed).
 // Brand identity comes from the org record; the recipient block comes from the customer.
+import { isNativeApp, saveFile } from "@/lib/platform";
 import { toast } from "sonner";
 
 function isIOSLike(): boolean {
@@ -42,6 +43,11 @@ async function deliverPdf(build: () => Promise<Blob>, filename: string): Promise
     blob = await build();
   } catch (e: any) {
     toast.error(e?.message ? `Could not create the PDF: ${e.message}` : "Could not create the PDF.", { id: toastId });
+    return;
+  }
+  if (isNativeApp()) {
+    toast.success("PDF ready", { id: toastId });
+    await saveFile(blob, filename);
     return;
   }
   if (isIOSLike()) {

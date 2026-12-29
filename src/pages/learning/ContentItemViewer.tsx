@@ -1,3 +1,4 @@
+import { openExternal, saveFile, savePdf } from "@/lib/platform";
 import { useEffect, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
@@ -551,14 +552,7 @@ const BADGE_ASSETS: Record<
 };
 
 function triggerBlobDownload(blob: Blob, filename: string) {
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = filename;
-  document.body.appendChild(a);
-  a.click();
-  document.body.removeChild(a);
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  void saveFile(blob, filename);
 }
 
 function CertificationMarquee({
@@ -658,7 +652,7 @@ function CertificationMarquee({
       format: [c.width, c.height],
     });
     pdf.addImage(c.toDataURL("image/png"), "PNG", 0, 0, c.width, c.height);
-    pdf.save(`BrainWise-${certType}-Certificate.pdf`);
+    void savePdf(pdf, `BrainWise-${certType}-Certificate.pdf`);
   };
 
   const handleLinkedIn = () => {
@@ -672,11 +666,7 @@ function CertificationMarquee({
       params.set("issueYear", String(d.getFullYear()));
       params.set("issueMonth", String(d.getMonth() + 1));
     }
-    window.open(
-      `https://www.linkedin.com/profile/add?${params.toString()}`,
-      "_blank",
-      "noopener,noreferrer",
-    );
+    openExternal(`https://www.linkedin.com/profile/add?${params.toString()}`);
   };
 
   const handleBadge = async (src: string, filename: string) => {

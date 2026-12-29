@@ -1,3 +1,4 @@
+import { savePdf } from "@/lib/platform";
 import jsPDF from "jspdf";
 
 // ============================================================
@@ -1505,5 +1506,5 @@ export function generatePTPDashboardPdf(data: PTPDashboardPdfData): void {
   // ============================================================
   const dateStr = new Date().toISOString().slice(0, 10);
   const safeOrg = (data.orgName || "Organization").replace(/[^a-zA-Z0-9]+/g, "-");
-  doc.save(`BrainWise-PTP-Dashboard-${safeOrg}-${dateStr}.pdf`);
+  void savePdf(doc, `BrainWise-PTP-Dashboard-${safeOrg}-${dateStr}.pdf`);
 }

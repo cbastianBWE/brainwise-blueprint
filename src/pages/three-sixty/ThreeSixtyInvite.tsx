@@ -1,6 +1,7 @@
 // The rater's path. A public page reached from an emailed link. The rater is
 // not a member of anything, so the page has to hold their invitation through
 // signing up and still open the right questions afterwards.
+import { publicOrigin } from "@/lib/platform";
 import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { Loader2 } from "lucide-react";
@@ -105,7 +106,7 @@ export default function ThreeSixtyInvite() {
     };
   }, [token, session, info, submissionId]);
 
-  const redirectUrl = `${window.location.origin}/360/invite${token ? `?token=${encodeURIComponent(token)}` : ""}`;
+  const redirectUrl = `${publicOrigin()}/360/invite${token ? `?token=${encodeURIComponent(token)}` : ""}`;
 
   const doSignUp = async () => {
     setWorking(true);

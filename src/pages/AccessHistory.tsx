@@ -1,3 +1,4 @@
+import { saveFile } from "@/lib/platform";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -147,15 +148,8 @@ export default function AccessHistory() {
     ];
     const csv = lines.join("\n");
     const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
     const dateStamp = new Date().toISOString().slice(0, 10);
-    a.href = url;
-    a.download = `access-history-${dateStamp}.csv`;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    URL.revokeObjectURL(url);
+    await saveFile(blob, `access-history-${dateStamp}.csv`);
     toast.success(`Exported ${allRows.length} event${allRows.length === 1 ? "" : "s"}.`);
   };
 

@@ -1,3 +1,4 @@
+import { savePdf } from "@/lib/platform";
 import jsPDF from "jspdf";
 
 export interface NaiPdfSections {
@@ -621,5 +622,5 @@ export function generateNaiPdf(data: NaiPdfData, sections: NaiPdfSections, optio
   if (options?.returnBlob) {
     return doc.output("blob");
   }
-  doc.save(`BrainWise-${data.instrumentShortName}${viewSuffix}-${lastName}-${dateStr}.pdf`);
+  void savePdf(doc, `BrainWise-${data.instrumentShortName}${viewSuffix}-${lastName}-${dateStr}.pdf`);
 }

@@ -1,3 +1,4 @@
+import { savePdf } from "@/lib/platform";
 import jsPDF from "jspdf";
 import {
   NAVY,
@@ -548,5 +549,5 @@ export async function generateTeamOnePagerPdf(
   layout(LADDER[step]);
 
   const base = opts.teamName.replace(/\s+/g, "_");
-  doc.save(`${base}_${args.scope === "team" ? "team" : "leader"}-snapshot.pdf`);
+  await savePdf(doc, `${base}_${args.scope === "team" ? "team" : "leader"}-snapshot.pdf`);
 }

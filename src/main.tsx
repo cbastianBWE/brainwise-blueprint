@@ -5,6 +5,7 @@ import App from "./App.tsx";
 import "./index.css";
 import "./lib/pdfjs-config";
 import RootErrorBoundary from "./components/RootErrorBoundary";
+import { setupNativeApp } from "./lib/nativeSetup";
 import { captureClientError, describeError } from "./lib/errorCapture";
 
 if (typeof window !== "undefined") {
@@ -34,6 +35,8 @@ if (typeof window !== "undefined") {
     }
   });
 }
+
+setupNativeApp();
 
 createRoot(document.getElementById("root")!).render(
   <RootErrorBoundary>

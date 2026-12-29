@@ -6,6 +6,7 @@
 //
 // The generated file (./client.ts) is imported relatively so this module is
 // never aliased back onto itself.
+import { purchasesEnabled } from "@/lib/platform";
 import { supabase as base } from "./client";
 import { CAPTURE_RPC, captureClientError, describeError, markCaptured } from "@/lib/errorCapture";
 
@@ -83,11 +84,17 @@ const EXPECTED_INVOKE_STATUSES: Record<string, number[]> = {
   "best-day-organizer": [429, 409],
 };
 
+const PURCHASE_FUNCTIONS = new Set(["create-checkout", "customer-portal"]);
+
 const functionsClient = base.functions;
 const invokeOriginal = functionsClient.invoke.bind(functionsClient) as AnyFn;
 
 const instrumentedInvoke = (async (...args: unknown[]) => {
   const name = String(args[0] ?? "");
+  // The phone app sells nothing. Screens hide these already; this catches a missed one.
+  if (PURCHASE_FUNCTIONS.has(name) && !purchasesEnabled()) {
+    return { data: null, error: new Error("purchases_unavailable_in_app") };
+  }
   const res = (await invokeOriginal(...args)) as any;
   try {
     if (res && res.error) {

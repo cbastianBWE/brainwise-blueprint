@@ -1,3 +1,4 @@
+import { PAID_ORDERS_NOTE, goToCheckout, publicOrigin, purchasesEnabled } from "@/lib/platform";
 import { useState } from "react";
 import { toast } from "sonner";
 import { format } from "date-fns";
@@ -122,7 +123,7 @@ export default function ShareableLinkModal({
       }
       const arr = (data as any[]) || [];
       const expiresAt = arr[0]?.expires_at ?? null;
-      const url = `${window.location.origin}/signup?email=${encodeURIComponent(email.trim().toLowerCase())}`;
+      const url = `${publicOrigin()}/signup?email=${encodeURIComponent(email.trim().toLowerCase())}`;
       setResultLink(url);
       setResultExpiresAt(expiresAt);
       setStage("result");
@@ -130,6 +131,11 @@ export default function ShareableLinkModal({
     }
 
     // coach_paid
+    if (!purchasesEnabled()) {
+      toast.info(PAID_ORDERS_NOTE);
+      setStage("form");
+      return;
+    }
     const params = {
       p_client_email: email.trim().toLowerCase(),
       p_client_first_name: firstName.trim() || null,
@@ -164,7 +170,7 @@ export default function ShareableLinkModal({
       setStage("form");
       return;
     }
-    window.location.href = checkoutData.url;
+    goToCheckout(checkoutData.url);
   };
 
   const copyLink = () => {
@@ -245,9 +251,11 @@ export default function ShareableLinkModal({
                 <label className="flex items-center gap-2 cursor-pointer text-sm">
                   <RadioGroupItem value="self_pay" /> Client pays themselves
                 </label>
-                <label className="flex items-center gap-2 cursor-pointer text-sm">
-                  <RadioGroupItem value="coach_paid" /> I'll pay for my client
-                </label>
+                {purchasesEnabled() && (
+                  <label className="flex items-center gap-2 cursor-pointer text-sm">
+                    <RadioGroupItem value="coach_paid" /> I'll pay for my client
+                  </label>
+                )}
               </RadioGroup>
             </div>
 
