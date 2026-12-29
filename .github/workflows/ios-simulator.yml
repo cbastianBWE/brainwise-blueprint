@@ -13,6 +13,9 @@ jobs:
   build:
     runs-on: macos-26-intel # the arm64 pool was out of capacity on 2026-12-29
     timeout-minutes: 40
+    defaults:
+      run:
+        shell: bash # stops on a failed command inside a pipe
     steps:
       - uses: actions/checkout@v4
         with:
